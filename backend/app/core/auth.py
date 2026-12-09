@@ -29,6 +29,7 @@ class TokenClaims:
     user_id: uuid.UUID
     email: str | None
     display_name: str | None
+    is_admin: bool = False
 
 
 def unauthorized(message: str = "Invalid or expired token") -> HTTPException:
@@ -91,8 +92,12 @@ async def verify_supabase_token(token: str) -> TokenClaims:
 
     meta = payload.get("user_metadata") or {}
     display_name = meta.get("display_name") or meta.get("full_name") or meta.get("name")
+    # Only app_metadata: users can edit their own user_metadata, never app_metadata.
+    app_meta = payload.get("app_metadata")
+    is_admin = isinstance(app_meta, dict) and app_meta.get("role") == "admin"
     return TokenClaims(
         user_id=user_id,
+        is_admin=is_admin,
         email=payload.get("email") or None,
         display_name=display_name if isinstance(display_name, str) else None,
     )

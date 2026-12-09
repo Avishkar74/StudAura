@@ -214,3 +214,37 @@ export interface VideoImportResult {
   position: number
   video: VideoMeta
 }
+
+/** One UTC day of platform activity. */
+export interface AdminDay {
+  date: string
+  signups: number
+  active_users: number
+  watched_seconds: number
+}
+
+export interface AdminOverview {
+  total_users: number
+  new_users_7d: number
+  active_users_7d: number
+  learning_paths: number
+  videos: number
+  notes: number
+  completed_videos: number
+  watched_seconds_total: number
+  watched_seconds_7d: number
+  /** The last 14 days, oldest first, ending today. */
+  daily: AdminDay[]
+}
+
+/** Account facts and counts only: the API never returns what a user wrote or watched. */
+export interface AdminUser {
+  id: string
+  email: string
+  display_name: string | null
+  created_at: string
+  learning_paths: number
+  notes: number
+  watched_seconds: number
+  last_active_at: string | null
+}

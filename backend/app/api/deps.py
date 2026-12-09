@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import user_cache
-from app.core.auth import unauthorized, verify_supabase_token
+from app.core.auth import TokenClaims, unauthorized, verify_supabase_token
 from app.core.errors import ApiError
 from app.core.settings import settings
 from app.db import get_db
@@ -28,18 +28,24 @@ _bearer = HTTPBearer(auto_error=False)
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 
 
-async def get_current_user(
-    db: DbSession,
+async def get_claims(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
-) -> User:
+) -> TokenClaims:
+    """The verified JWT claims (FastAPI runs this once per request)."""
+    if credentials is None:
+        raise unauthorized("Not authenticated")
+    return await verify_supabase_token(credentials.credentials)
+
+
+Claims = Annotated[TokenClaims, Depends(get_claims)]
+
+
+async def get_current_user(db: DbSession, claims: Claims) -> User:
     """Authenticate the request and return the caller's user row.
 
     The identity comes only from the verified JWT. Every user-scoped query must filter by the
     returned `user.id` (CLAUDE.md rule 1).
     """
-    if credentials is None:
-        raise unauthorized("Not authenticated")
-    claims = await verify_supabase_token(credentials.credentials)
     if not claims.email:
         raise unauthorized("Token missing email")
     cached = user_cache.get(claims.user_id, claims.email)
@@ -56,6 +62,13 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def require_admin(claims: Claims, user: CurrentUser) -> User:
+    """Gate for /api/v1/admin: the signed token must carry app_metadata.role == "admin"."""
+    if not claims.is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
 
 
 async def resolve_timezone(

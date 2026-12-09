@@ -81,6 +81,8 @@ def make_token(ec_key: EcKey) -> TokenFactory:
         issuer: str = ISSUER,
         display_name: str | None = None,
         omit_sub: bool = False,
+        app_metadata: Any = None,
+        user_metadata: Any = None,
     ) -> str:
         claims: dict[str, Any] = {
             "aud": audience,
@@ -95,6 +97,10 @@ def make_token(ec_key: EcKey) -> TokenFactory:
             claims["email"] = email
         if display_name is not None:
             claims["user_metadata"] = {"display_name": display_name}
+        if user_metadata is not None:
+            claims["user_metadata"] = user_metadata
+        if app_metadata is not None:
+            claims["app_metadata"] = app_metadata
         headers = {"kid": kid} if kid else {}
         if algorithm == "HS256":
             return str(jwt.encode(claims, HS_SECRET, algorithm="HS256", headers=headers))
