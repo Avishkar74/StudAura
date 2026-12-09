@@ -27,7 +27,7 @@ export function SearchBox() {
   }
 
   return (
-    <form role="search" onSubmit={onSubmit} className="relative w-full min-w-0 max-w-xl">
+    <form role="search" onSubmit={onSubmit} className="relative w-full min-w-0 max-w-md">
       <label htmlFor="global-search" className="sr-only">
         Search learning paths, videos, or notes
       </label>
@@ -42,7 +42,7 @@ export function SearchBox() {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="Search paths, videos, notes…"
-        className="w-full min-w-0 rounded-full border border-border bg-surface-1 py-2.5 pr-4 pl-11 text-sm md:pr-16 text-text-primary placeholder:text-text-muted"
+        className="w-full min-w-0 rounded-lg border border-border bg-surface-1 py-2 pr-4 pl-11 text-sm md:pr-16 text-text-primary placeholder:text-text-muted"
       />
       <kbd
         aria-hidden

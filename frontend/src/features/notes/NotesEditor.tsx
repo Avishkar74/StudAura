@@ -50,7 +50,7 @@ function ToolButton({
       // Keep the selection in the editor when a toolbar button is pressed.
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`rounded-md p-2 transition-colors ${
+      className={`inline-flex size-11 items-center justify-center rounded-md transition-colors lg:size-8 ${
         active
           ? 'bg-surface-3 text-text-primary'
           : 'text-text-secondary hover:bg-surface-2 hover:text-text-primary'

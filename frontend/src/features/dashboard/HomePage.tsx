@@ -1,4 +1,4 @@
-import { BookOpen, CircleCheck, Clock, RotateCcw, Target, type LucideIcon } from 'lucide-react'
+import { Clock, RotateCcw, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useShell } from '@/app/shell/shellContext'
@@ -15,27 +15,12 @@ import { ContinueLearning, learnUrl, Thumbnail } from './ContinueLearning'
 import { PathCard } from './PathCard'
 import { useDashboardLearning } from './queries'
 
-function MetricCard({
-  icon: Icon,
-  label,
-  value,
-  caption,
-}: {
-  icon: LucideIcon
-  label: string
-  value: string
-  caption: string
-}) {
+function Metric({ label, value, caption }: { label: string; value: string; caption: string }) {
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-border bg-surface-1 p-4">
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-accent">
-        <Icon className="size-6" aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <p className="text-sm text-text-secondary">{label}</p>
-        <p className="text-2xl font-semibold">{value}</p>
-        <p className="truncate text-xs text-text-muted">{caption}</p>
-      </div>
+    <div className="stat min-w-0">
+      <p className="text-sm text-text-secondary">{label}</p>
+      <p className="stat-value">{value}</p>
+      <p className="truncate text-xs text-text-muted">{caption}</p>
     </div>
   )
 }
@@ -50,9 +35,9 @@ function Panel({
   children: ReactNode
 }) {
   return (
-    <section className="rounded-xl border border-border bg-surface-1 p-4">
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
-        <Icon className="size-5 text-accent" aria-hidden />
+    <section className="card p-4">
+      <h2 className="mb-3 flex items-center gap-2 text-xl font-semibold">
+        <Icon className="size-5 text-text-muted" aria-hidden />
         {title}
       </h2>
       {children}
@@ -84,7 +69,7 @@ function RevisionPreview() {
   }
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-2">
+      <ul className="divide-y divide-border">
         {items.slice(0, 3).map((item) => (
           <li key={item.video_id}>
             <Link
@@ -93,7 +78,7 @@ function RevisionPreview() {
                   ? `/learn/${item.path.id}/${item.video_id}`
                   : `/learn/saved/${item.video_id}`
               }
-              className="block rounded-lg bg-surface-2 p-3 hover:bg-surface-3"
+              className="block rounded-lg px-2 py-3 hover:bg-surface-2"
             >
               <span className="block truncate text-sm font-medium">{item.video.title}</span>
               <span className="flex items-center justify-between gap-2 text-xs">
@@ -139,12 +124,12 @@ function RecentlyWatched({
     )
   }
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="divide-y divide-border">
       {items.slice(0, 4).map((item) => (
         <li key={item.video_id}>
           <Link
             to={learnUrl(item)}
-            className="flex items-center gap-3 rounded-lg bg-surface-2 p-2 hover:bg-surface-3"
+            className="flex items-center gap-3 rounded-lg p-2 hover:bg-surface-2"
           >
             <Thumbnail
               src={item.video.thumbnail_url}
@@ -196,14 +181,14 @@ export function HomePage() {
   ).length
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-8 p-4 sm:p-6">
       <div>
         <p className="text-text-secondary">
           {greetingFor()}
           {name ? `, ${name}` : ''}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Ready to <span className="text-accent">learn</span> today?
+        <h1 className="page-title">
+          Ready to <em>learn</em> today?
         </h1>
         <p className="mt-1 text-text-secondary">
           Consistent learning today builds the skills for tomorrow.
@@ -225,7 +210,7 @@ export function HomePage() {
       )}
 
       {paths.isSuccess && items.length === 0 && (
-        <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-surface-1 px-6 py-14 text-center">
+        <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border-strong px-6 py-14 text-center">
           <h2 className="text-xl font-semibold">Your learning workspace starts here.</h2>
           <p className="max-w-md text-text-secondary">
             A learning path groups the videos and playlists you want to learn together. Create your
@@ -237,21 +222,48 @@ export function HomePage() {
 
       {paths.isSuccess && items.length > 0 && (
         <>
-          <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard
-              icon={BookOpen}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <section aria-labelledby="continue-heading" className="flex flex-col lg:col-span-2">
+              <h2 id="continue-heading" className="section-title mb-3">
+                Continue Learning
+              </h2>
+              {learning.data?.continue_learning ? (
+                <ContinueLearning item={learning.data.continue_learning} />
+              ) : learning.isPending ? (
+                <div className="h-full min-h-40 animate-pulse rounded-xl border border-border bg-surface-1" />
+              ) : (
+                <div className="h-full rounded-xl border border-dashed border-border-strong p-5 text-sm text-text-secondary">
+                  {learning.isError
+                    ? "We couldn't load where you left off. Your progress is safe."
+                    : "You're not partway through a video. Open a learning path and press play on one."}{' '}
+                  <Link to="/learning-paths" className="text-text-primary underline">
+                    Browse paths
+                  </Link>
+                </div>
+              )}
+            </section>
+            <section aria-labelledby="goals-heading" className="flex flex-col">
+              <h2 id="goals-heading" className="section-title mb-3">
+                Today&apos;s Goals
+              </h2>
+              <div className="card flex flex-1 flex-col items-center justify-center p-4">
+                <GoalPanel ringSize={120} />
+              </div>
+            </section>
+          </div>
+
+          <section aria-label="Summary" className="stat-strip sm:grid-cols-4">
+            <Metric
               label="Active Learning Paths"
               value={String(activePaths)}
               caption={`${items.length} in total`}
             />
-            <MetricCard
-              icon={CircleCheck}
+            <Metric
               label="Videos Completed"
               value={String(completedVideos)}
               caption={`out of ${totalVideos} videos`}
             />
-            <MetricCard
-              icon={Clock}
+            <Metric
               label="Learning Time"
               value={goal.data ? formatDuration(goal.data.today_watched_seconds) : '—'}
               caption={
@@ -262,8 +274,7 @@ export function HomePage() {
                     : 'Loading…'
               }
             />
-            <MetricCard
-              icon={RotateCcw}
+            <Metric
               label="Needs Revision"
               value={revisions.data ? String(revisions.data.total) : '—'}
               caption={
@@ -278,30 +289,7 @@ export function HomePage() {
             />
           </section>
 
-          <section aria-labelledby="continue-heading">
-            <h2 id="continue-heading" className="mb-3 text-xl font-semibold">
-              Continue Learning
-            </h2>
-            {learning.data?.continue_learning ? (
-              <ContinueLearning item={learning.data.continue_learning} />
-            ) : learning.isPending ? (
-              <div className="h-40 animate-pulse rounded-xl border border-border bg-surface-1" />
-            ) : (
-              <div className="rounded-xl border border-dashed border-border bg-surface-1 p-5 text-sm text-text-secondary">
-                {learning.isError
-                  ? "We couldn't load where you left off. Your progress is safe."
-                  : "You're not partway through a video. Open a learning path and press play on one."}{' '}
-                <Link to="/learning-paths" className="text-text-primary underline">
-                  Browse paths
-                </Link>
-              </div>
-            )}
-          </section>
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Panel title="Today's Goals" icon={Target}>
-              <GoalPanel />
-            </Panel>
+          <div className="grid gap-4 lg:grid-cols-2">
             <Panel title="Upcoming Revisions" icon={RotateCcw}>
               <RevisionPreview />
             </Panel>
@@ -318,7 +306,7 @@ export function HomePage() {
 
           <section aria-labelledby="paths-heading">
             <div className="mb-3 flex items-center justify-between">
-              <h2 id="paths-heading" className="text-xl font-semibold">
+              <h2 id="paths-heading" className="section-title">
                 Your Learning Paths
               </h2>
               <Link

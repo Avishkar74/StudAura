@@ -8,12 +8,24 @@ export function Logo({
 }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
+      {/* A 300 degree ring with a dot in the gap: the same shape as the progress ring. */}
       <svg viewBox="0 0 32 32" aria-hidden className="size-8">
-        <rect width="32" height="32" rx="8" className="fill-accent" />
-        <path d="M12 9.5v13l11-6.5z" className="fill-text-primary" />
+        <circle
+          cx="16"
+          cy="16"
+          r="11"
+          fill="none"
+          strokeWidth="4.5"
+          strokeDasharray="57.6 11.5"
+          transform="rotate(-15 16 16)"
+          className="stroke-accent"
+        />
+        <circle cx="23.8" cy="8.2" r="2.6" className="fill-accent" />
       </svg>
-      <span className={`text-xl font-semibold tracking-tight ${compact ? 'hidden sm:inline' : ''}`}>
-        Stud<span className="text-accent">Aura</span>
+      <span
+        className={`font-display text-xl font-semibold tracking-tight ${compact ? 'hidden sm:inline' : ''}`}
+      >
+        StudAura
       </span>
     </span>
   )

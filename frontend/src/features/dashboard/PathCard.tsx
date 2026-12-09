@@ -16,11 +16,11 @@ export function PathCard({ path, onEdit, onDelete }: PathCardProps) {
   const Icon = started ? Play : FolderOpen
 
   return (
-    <article className="flex h-full flex-col gap-3 rounded-xl border border-border bg-surface-1 p-4">
+    <article className="card flex h-full flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-accent">
-          <GraduationCap className="size-5" aria-hidden />
-        </span>
+        <ProgressBar variant="ring" value={path.completion_pct} label={`${path.title} progress`}>
+          <GraduationCap className="size-5 text-text-muted" aria-hidden />
+        </ProgressBar>
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-2 font-semibold">{path.title}</h3>
           <p className="text-sm text-text-secondary">
@@ -58,8 +58,7 @@ export function PathCard({ path, onEdit, onDelete }: PathCardProps) {
       )}
 
       <div>
-        <ProgressBar value={path.completion_pct} label={`${path.title} progress`} />
-        <div className="mt-1.5 flex justify-between text-sm text-text-secondary">
+        <div className="flex justify-between text-sm text-text-secondary">
           <span>
             {path.completed_videos} / {path.total_videos} completed
           </span>

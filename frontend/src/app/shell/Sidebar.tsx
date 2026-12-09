@@ -1,18 +1,19 @@
 import { GraduationCap, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { useIsAdmin } from '@/features/admin/queries'
 import { useLearningPaths } from '@/features/learning-paths/queries'
-import { MAIN_NAV, PATH_COLORS, SETTINGS_NAV, type NavItem } from './nav'
+import { ADMIN_NAV, MAIN_NAV, SETTINGS_NAV, type NavItem } from './nav'
 import { useShell } from './shellContext'
 
 const VISIBLE_PATHS = 5
 
 function itemClass({ isActive }: { isActive: boolean }, collapsed: boolean) {
   return [
-    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+    'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
     collapsed ? 'justify-center' : '',
     isActive
-      ? 'bg-surface-2 text-text-primary ring-1 ring-accent'
+      ? 'bg-accent-soft font-semibold text-text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent'
       : 'text-text-secondary hover:bg-surface-2 hover:text-text-primary',
   ].join(' ')
 }
@@ -56,6 +57,7 @@ interface SidebarProps {
 export function Sidebar({ collapsed, onNavigate }: SidebarProps) {
   const { openCreatePath } = useShell()
   const paths = useLearningPaths()
+  const isAdmin = useIsAdmin()
   const [showAll, setShowAll] = useState(false)
 
   const items = paths.data?.items ?? []
@@ -72,7 +74,7 @@ export function Sidebar({ collapsed, onNavigate }: SidebarProps) {
           <div className="mb-1 flex items-center justify-between px-3">
             <h2
               id="my-paths-heading"
-              className="text-xs font-semibold tracking-wide text-text-muted uppercase"
+              className="font-sans text-xs font-semibold tracking-wide text-text-muted uppercase"
             >
               My Learning Paths
             </h2>
@@ -99,17 +101,14 @@ export function Sidebar({ collapsed, onNavigate }: SidebarProps) {
           )}
 
           <ul className="flex flex-col gap-0.5">
-            {visible.map((path, i) => (
+            {visible.map((path) => (
               <li key={path.id}>
                 <NavLink
                   to={`/learning-paths/${path.id}`}
                   onClick={onNavigate}
                   className={(s) => itemClass(s, false)}
                 >
-                  <GraduationCap
-                    className={`size-5 shrink-0 ${PATH_COLORS[i % PATH_COLORS.length]}`}
-                    aria-hidden
-                  />
+                  <GraduationCap className="size-5 shrink-0 text-text-muted" aria-hidden />
                   <span className="truncate">{path.title}</span>
                 </NavLink>
               </li>
@@ -130,6 +129,7 @@ export function Sidebar({ collapsed, onNavigate }: SidebarProps) {
       )}
 
       <div className="mt-auto border-t border-border pt-4">
+        {isAdmin && <SidebarLink item={ADMIN_NAV} collapsed={collapsed} onNavigate={onNavigate} />}
         <SidebarLink item={SETTINGS_NAV} collapsed={collapsed} onNavigate={onNavigate} />
       </div>
     </nav>

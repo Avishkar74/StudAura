@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Play, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Play, Trash2, GraduationCap } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '@/api/client'
@@ -18,7 +18,7 @@ function VideoRow({ pathId, item }: { pathId: string; item: PathVideo }) {
   const { video } = item
   const unavailable = video.availability_state === 'embed_disabled'
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-border bg-surface-1 p-3">
+    <li className="flex items-center gap-3 p-3">
       <span className="w-6 shrink-0 text-center text-sm text-text-muted">{item.position}</span>
       <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-surface-2 sm:w-36">
         {video.thumbnail_url && (
@@ -116,18 +116,25 @@ export function PathPage() {
         All Learning Paths
       </Link>
 
-      <header className="flex flex-col gap-3 rounded-xl border border-border bg-surface-1 p-5">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{p.title}</h1>
-          {p.description && <p className="mt-1 text-text-secondary">{p.description}</p>}
+      <header className="card flex flex-col gap-4 p-5">
+        <div className="flex items-center gap-4">
+          <ProgressBar
+            variant="ring"
+            size={72}
+            value={p.completion_pct}
+            label={`${p.title} progress`}
+          >
+            <GraduationCap className="size-6 text-text-muted" aria-hidden />
+          </ProgressBar>
+          <div className="min-w-0">
+            <h1 className="page-title break-words">{p.title}</h1>
+            {p.description && <p className="mt-1 text-text-secondary">{p.description}</p>}
+          </div>
         </div>
-        <div>
-          <ProgressBar value={p.completion_pct} label={`${p.title} progress`} />
-          <p className="mt-1.5 text-sm text-text-secondary">
-            {p.completed_videos} of {p.total_videos} completed · {Math.round(p.completion_pct)}%
-            {p.target_date && ` · Target: ${formatDate(p.target_date)}`}
-          </p>
-        </div>
+        <p className="text-sm text-text-secondary">
+          {p.completed_videos} of {p.total_videos} completed · {Math.round(p.completion_pct)}%
+          {p.target_date && ` · Target: ${formatDate(p.target_date)}`}
+        </p>
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-text-secondary">
           <div className="flex gap-1.5">
             <dt>Videos</dt>
@@ -146,7 +153,7 @@ export function PathPage() {
           {target && (
             <Link
               to={`/learn/${pathId}/${target.video.video.id}`}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-text-primary hover:bg-accent-hover"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
             >
               <Play className="size-4" aria-hidden />
               {target.label}
@@ -197,7 +204,7 @@ export function PathPage() {
         </section>
       )}
       {items.length > 0 && (
-        <ol aria-label="Videos" className="flex flex-col gap-2">
+        <ol aria-label="Videos" className="list-divided">
           {items.map((item) => (
             <VideoRow key={item.video.id} pathId={pathId} item={item} />
           ))}

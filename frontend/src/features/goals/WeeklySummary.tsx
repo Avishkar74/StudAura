@@ -35,7 +35,7 @@ export function WeeklySummary({
               aria-label={`${name}: ${formatDuration(d.watched_seconds)}${reached ? ', goal reached' : ''}`}
               className="flex flex-col items-center gap-1.5"
             >
-              <div className="relative flex h-32 w-full items-end rounded-md bg-surface-2">
+              <div className="relative flex h-32 w-full items-end overflow-hidden rounded-full bg-surface-2">
                 {targetSeconds !== null && (
                   <span
                     aria-hidden
@@ -45,7 +45,7 @@ export function WeeklySummary({
                 )}
                 <div
                   aria-hidden
-                  className={`w-full rounded-md ${reached ? 'bg-success' : 'bg-accent'}`}
+                  className={`w-full rounded-full ${reached ? 'bg-success' : 'bg-accent'}`}
                   style={{ height: `${height}%` }}
                 />
               </div>

@@ -1,3 +1,4 @@
+import { Target } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/Button'
 import { ProgressBar } from '@/components/ProgressBar'
@@ -6,7 +7,12 @@ import { GoalDialog } from './GoalDialog'
 import { useGoal } from './queries'
 
 /** Today's goal: target, tracked time, progress and what is left (PRD 6.2, 7.5). */
-export function GoalPanel() {
+export function GoalPanel({
+  ringSize,
+}: {
+  /** Show progress as a ring of this diameter; without it, a bar. */
+  ringSize?: number
+}) {
   const goal = useGoal()
   const [editing, setEditing] = useState(false)
 
@@ -50,8 +56,17 @@ export function GoalPanel() {
   const remainingMinutes = Math.max(0, Math.ceil((targetSeconds - watched) / 60))
 
   return (
-    <div className="flex flex-col gap-3">
-      <ProgressBar value={pct} label="Today's viewing goal" />
+    <div
+      className={ringSize ? 'flex flex-col items-center gap-3 text-center' : 'flex flex-col gap-3'}
+    >
+      <ProgressBar
+        value={pct}
+        label="Today's viewing goal"
+        variant={ringSize ? 'ring' : 'bar'}
+        size={ringSize}
+      >
+        <Target className="size-1/4 text-text-muted" aria-hidden />
+      </ProgressBar>
       <p className="text-sm">
         <strong>{watchedMinutes}</strong> / {target} min
         {goal.data.goal_achieved ? (
@@ -66,7 +81,11 @@ export function GoalPanel() {
           </span>
         )}
       </p>
-      <Button variant="secondary" className="self-start" onClick={() => setEditing(true)}>
+      <Button
+        variant="secondary"
+        className={ringSize ? '' : 'self-start'}
+        onClick={() => setEditing(true)}
+      >
         Edit goal
       </Button>
       {dialog}

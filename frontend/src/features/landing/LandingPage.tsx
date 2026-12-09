@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
+import { ProgressBar } from '@/components/ProgressBar'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 const REPO_URL = 'https://github.com/Avishkar74/StudAura'
 
@@ -130,7 +132,7 @@ const FAQ = [
 ]
 
 const linkPrimary =
-  'inline-flex items-center justify-center rounded-lg bg-accent-hover px-5 py-3 text-base font-semibold text-text-primary transition-colors hover:bg-accent'
+  'inline-flex items-center justify-center rounded-lg bg-accent px-5 py-3 text-base font-semibold text-on-accent transition-colors hover:bg-accent-hover'
 const linkSecondary =
   'inline-flex items-center justify-center rounded-lg border border-border bg-surface-2 px-5 py-3 text-base font-semibold text-text-primary transition-colors hover:bg-surface-3'
 
@@ -138,8 +140,8 @@ function ProductPreview() {
   return (
     <div
       role="img"
-      aria-label="Preview of the StudAura workspace: a video player with a progress bar, notes that autosave, and a daily goal ring"
-      className="overflow-hidden rounded-2xl border border-border bg-surface-1 shadow-2xl shadow-black/50"
+      aria-label="Preview of the StudAura workspace: a daily goal ring, notes that autosave, and a video progress bar"
+      className="overflow-hidden rounded-2xl border border-border bg-surface-1"
     >
       <div aria-hidden className="flex items-center gap-2 border-b border-border px-4 py-3">
         <span className="size-3 rounded-full bg-surface-3" />
@@ -147,74 +149,38 @@ function ProductPreview() {
         <span className="size-3 rounded-full bg-surface-3" />
         <span className="ml-3 truncate text-xs text-text-muted">Data Structures · Lecture 4</span>
       </div>
-      <div aria-hidden className="grid gap-4 p-4 md:grid-cols-[1.6fr_1fr]">
-        <div>
-          <div className="relative flex aspect-video items-center justify-center rounded-xl bg-surface-2">
-            <span className="flex size-14 items-center justify-center rounded-full bg-accent-hover">
-              <svg viewBox="0 0 24 24" className="ml-0.5 size-6 fill-text-primary">
-                <path d="M8 5v14l11-7L8 5Z" />
-              </svg>
-            </span>
-            <div className="absolute inset-x-4 bottom-3">
-              <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
-                <div className="h-full w-[62%] rounded-full bg-accent" />
-              </div>
-              <div className="mt-1.5 flex justify-between text-[11px] text-text-muted">
-                <span>18:42</span>
-                <span>30:10</span>
-              </div>
-            </div>
+      <div aria-hidden className="grid gap-4 p-4 md:grid-cols-[1fr_1.4fr]">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-surface-2 p-5">
+          <ProgressBar variant="ring" size={120} value={70} label="Daily goal">
+            <span className="font-display text-2xl font-semibold">70%</span>
+          </ProgressBar>
+          <div className="text-center">
+            <p className="text-sm font-semibold">Daily goal</p>
+            <p className="text-xs text-text-secondary">42 of 60 minutes</p>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium">
+        </div>
+        <div className="flex flex-col gap-4 rounded-xl border border-border p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold">Notes</span>
+            <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-success">
+              Saved
+            </span>
+          </div>
+          <div className="space-y-3">
+            <div className="h-2 w-11/12 rounded bg-surface-3" />
+            <div className="h-2 w-9/12 rounded bg-surface-3" />
+            <div className="h-2 w-10/12 rounded bg-surface-3" />
+            <div className="h-2 w-5/12 rounded bg-surface-3" />
+          </div>
+          <ProgressBar value={62} label="Video progress" />
+          <div className="flex flex-wrap gap-2 text-xs font-medium">
             <span className="rounded-full bg-surface-3 px-2.5 py-1 text-info">In progress</span>
             <span className="rounded-full bg-surface-3 px-2.5 py-1 text-revision">
               Needs revision
             </span>
-            <span className="rounded-full bg-surface-3 px-2.5 py-1 text-success">
+            <span className="rounded-full bg-surface-3 px-2.5 py-1 text-text-secondary">
               Resume at 18:42
             </span>
-          </div>
-        </div>
-        <div className="flex flex-col gap-4">
-          <div className="rounded-xl border border-border bg-surface-2 p-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold">Notes</span>
-              <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-success">
-                Saved
-              </span>
-            </div>
-            <div className="mt-3 space-y-2">
-              <div className="h-2 w-11/12 rounded bg-surface-3" />
-              <div className="h-2 w-9/12 rounded bg-surface-3" />
-              <div className="h-2 w-10/12 rounded bg-surface-3" />
-              <div className="h-2 w-5/12 rounded bg-surface-3" />
-            </div>
-          </div>
-          <div className="flex items-center gap-4 rounded-xl border border-border bg-surface-2 p-3">
-            <svg viewBox="0 0 36 36" className="size-14 -rotate-90">
-              <circle
-                cx="18"
-                cy="18"
-                r="15"
-                fill="none"
-                className="stroke-surface-3"
-                strokeWidth="4"
-              />
-              <circle
-                cx="18"
-                cy="18"
-                r="15"
-                fill="none"
-                className="stroke-accent"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray="66 94"
-              />
-            </svg>
-            <div>
-              <p className="text-sm font-semibold">Daily goal</p>
-              <p className="text-xs text-text-secondary">42 of 60 minutes</p>
-            </div>
           </div>
         </div>
       </div>
@@ -251,7 +217,8 @@ export function LandingPage() {
               FAQ
             </a>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle />
             <Link
               to="/login"
               className="rounded-lg px-3 py-2 text-sm font-semibold text-text-secondary hover:text-text-primary"
@@ -260,7 +227,7 @@ export function LandingPage() {
             </Link>
             <Link
               to="/signup"
-              className="rounded-lg bg-accent-hover px-4 py-2 text-sm font-semibold text-text-primary hover:bg-accent"
+              className="rounded-lg border border-border-strong px-4 py-2 text-sm font-semibold hover:bg-surface-2"
             >
               Get started
             </Link>
@@ -270,19 +237,19 @@ export function LandingPage() {
 
       <main id="main">
         <section className="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 md:pt-20">
-          <div className="mx-auto max-w-3xl text-center">
+          <div className="max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-1 px-3 py-1 text-xs font-medium text-text-secondary">
               <span className="size-1.5 rounded-full bg-success" aria-hidden />
               Free personal learning workspace for YouTube
             </p>
-            <h1 className="mt-6 text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
-              Turn YouTube into learning you actually <span className="text-accent">finish</span>
+            <h1 className="mt-6 text-4xl font-semibold tracking-tight sm:text-5xl">
+              Turn YouTube into learning you actually <em>finish</em>
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg text-text-secondary">
+            <p className="mt-6 max-w-2xl text-lg text-text-secondary">
               Organise videos and playlists into learning paths, take notes beside the player, track
               real progress, and revise what did not stick. Watch. Capture. Track. Revise.
             </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link to="/signup" className={linkPrimary}>
                 Start learning free
               </Link>
@@ -294,25 +261,23 @@ export function LandingPage() {
               No credit card. Your videos stay on YouTube.
             </p>
           </div>
-          <div className="mx-auto mt-14 max-w-4xl">
+          <div className="mt-14 max-w-4xl">
             <ProductPreview />
           </div>
         </section>
 
         <section id="features" className="scroll-mt-20 border-t border-border bg-surface-1/40">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className="text-3xl font-bold tracking-tight">
+            <h2 className="text-3xl font-semibold tracking-tight">
               Everything a self-taught learner needs
             </h2>
             <p className="mt-3 max-w-2xl text-text-secondary">
               One calm workspace instead of a dozen tabs, bookmarks and half-finished playlists.
             </p>
-            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map((f) => (
-                <li key={f.title} className="rounded-2xl border border-border bg-surface-1 p-6">
-                  <span
-                    className={`flex size-11 items-center justify-center rounded-xl bg-surface-2 ${f.color}`}
-                  >
+                <li key={f.title} className="border-t border-border pt-5">
+                  <span className={`flex ${f.color}`}>
                     <Icon>{f.icon}</Icon>
                   </span>
                   <h3 className="mt-4 text-lg font-semibold">{f.title}</h3>
@@ -325,14 +290,11 @@ export function LandingPage() {
 
         <section id="how" className="scroll-mt-20 border-t border-border">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className="text-3xl font-bold tracking-tight">How it works</h2>
-            <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <h2 className="text-3xl font-semibold tracking-tight">How it works</h2>
+            <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((s, i) => (
-                <li key={s.title} className="rounded-2xl border border-border bg-surface-1 p-6">
-                  <span
-                    aria-hidden
-                    className="flex size-9 items-center justify-center rounded-full bg-accent-hover text-sm font-bold"
-                  >
+                <li key={s.title} className="border-t border-border pt-5">
+                  <span aria-hidden className="font-display text-5xl text-text-muted">
                     {i + 1}
                   </span>
                   <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
@@ -345,14 +307,14 @@ export function LandingPage() {
 
         <section id="trust" className="scroll-mt-20 border-t border-border bg-surface-1/40">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className="text-3xl font-bold tracking-tight">Built to be trusted</h2>
+            <h2 className="text-3xl font-semibold tracking-tight">Built to be trusted</h2>
             <p className="mt-3 max-w-2xl text-text-secondary">
               Your notes and progress matter, so the basics are done carefully.
             </p>
-            <ul className="mt-10 grid gap-4 md:grid-cols-3">
+            <ul className="mt-10 grid gap-8 md:grid-cols-3">
               {TRUST.map((t) => (
-                <li key={t.title} className="rounded-2xl border border-border bg-surface-1 p-6">
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-surface-2 text-success">
+                <li key={t.title} className="border-t border-border pt-5">
+                  <span className="flex text-success">
                     <Icon>{t.icon}</Icon>
                   </span>
                   <h3 className="mt-4 text-lg font-semibold">{t.title}</h3>
@@ -365,7 +327,7 @@ export function LandingPage() {
 
         <section id="faq" className="scroll-mt-20 border-t border-border">
           <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-            <h2 className="text-3xl font-bold tracking-tight">Questions</h2>
+            <h2 className="text-3xl font-semibold tracking-tight">Questions</h2>
             <div className="mt-8 divide-y divide-border rounded-2xl border border-border bg-surface-1">
               {FAQ.map((item) => (
                 <details key={item.q} className="group px-6 py-4">
@@ -387,7 +349,7 @@ export function LandingPage() {
 
         <section className="border-t border-border bg-surface-1/40">
           <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
-            <h2 className="text-3xl font-bold tracking-tight">
+            <h2 className="text-3xl font-semibold tracking-tight">
               Start your first learning path today
             </h2>
             <p className="mt-3 text-text-secondary">

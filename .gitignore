@@ -38,3 +38,4 @@ backend/build/
 
 # SSH private keys
 *.pem
+.intent-refiner/

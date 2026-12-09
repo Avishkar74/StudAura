@@ -18,6 +18,7 @@ const AUTH = {
   user: { id: 'u1', email: 'ada@example.test' } as never,
   signIn: async () => ({}),
   signUp: async () => ({}),
+  signInWithGoogle: async () => ({}),
   signOut: async () => {},
 }
 

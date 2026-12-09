@@ -21,7 +21,7 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section aria-labelledby={id} className="rounded-xl border border-border bg-surface-1 p-4">
+    <section aria-labelledby={id} className="card p-4">
       <h2 id={id} className="mb-3 text-lg font-semibold">
         {title}
       </h2>
@@ -90,7 +90,7 @@ export function GoalsPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 p-4 sm:p-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Daily Goals</h1>
+        <h1 className="page-title">Daily Goals</h1>
         <p className="mt-1 text-text-secondary">
           Set a daily viewing target and track your progress.
         </p>
@@ -98,7 +98,7 @@ export function GoalsPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Today's goal" id="goal-today">
-          <GoalPanel />
+          <GoalPanel ringSize={160} />
         </Section>
         <Section title="This week" id="goal-week">
           {goal.isPending ? (

@@ -28,7 +28,7 @@ function Row({ item }: { item: SavedItem }) {
   const title = item.video.title
   const unavailable = item.video.availability_state !== 'available'
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-border bg-surface-1 p-3 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
       <Thumbnail
         src={item.video.thumbnail_url}
         className="aspect-video w-full shrink-0 overflow-hidden rounded-lg sm:w-40"
@@ -66,7 +66,7 @@ function Row({ item }: { item: SavedItem }) {
         <Link
           to={learnUrl(item)}
           aria-label={`Open ${title}`}
-          className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-text-primary hover:bg-accent-hover"
+          className="inline-flex items-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm font-semibold text-text-primary hover:bg-surface-2"
         >
           <Play className="size-4" aria-hidden />
           Open
@@ -96,7 +96,7 @@ export function LibraryPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Saved Videos</h1>
+        <h1 className="page-title">Saved Videos</h1>
         <p className="mt-1 text-text-secondary">Videos you bookmarked to return to.</p>
       </div>
 
@@ -110,7 +110,7 @@ export function LibraryPage() {
               onClick={() => setStatus(f.status)}
               className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
                 f.status === status
-                  ? 'border-accent bg-surface-2 text-text-primary'
+                  ? 'border-accent bg-accent-soft text-text-primary'
                   : 'border-border text-text-secondary hover:text-text-primary'
               }`}
             >
@@ -184,7 +184,7 @@ export function LibraryPage() {
             {list.data.total} saved {list.data.total === 1 ? 'video' : 'videos'}
             {status !== undefined && ` · ${filterLabel}`}
           </p>
-          <ul className="flex flex-col gap-3">
+          <ul className="list-divided">
             {list.data.items.map((item) => (
               <Row key={item.video_id} item={item} />
             ))}

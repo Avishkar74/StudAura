@@ -40,7 +40,7 @@ function Row({ item, today }: { item: RevisionItem; today: string }) {
   const title = item.video.title
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-border bg-surface-1 p-3 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
       <Thumbnail
         src={item.video.thumbnail_url}
         className="aspect-video w-full shrink-0 overflow-hidden rounded-lg sm:w-36"
@@ -67,7 +67,7 @@ function Row({ item, today }: { item: RevisionItem; today: string }) {
         <Link
           to={learnUrl(item)}
           aria-label={`Review ${title} now`}
-          className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-text-primary hover:bg-accent-hover"
+          className="inline-flex items-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm font-semibold text-text-primary hover:bg-surface-2"
         >
           <Play className="size-4" aria-hidden />
           Review now
@@ -121,7 +121,7 @@ export function RevisionPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Needs Revision</h1>
+          <h1 className="page-title">Needs Revision</h1>
           <p className="mt-1 text-text-secondary">
             Videos you marked for revision, ordered by due date.
           </p>
@@ -189,7 +189,7 @@ export function RevisionPage() {
               <h2 id={`revisions-${state}`} className="mb-3 text-lg font-semibold">
                 {label} <span className="text-text-muted">({group.length})</span>
               </h2>
-              <ul className="flex flex-col gap-3">
+              <ul className="list-divided">
                 {group.map((item) => (
                   <Row key={item.video_id} item={item} today={queue.data.today} />
                 ))}

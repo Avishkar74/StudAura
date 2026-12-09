@@ -41,7 +41,7 @@ export function WorkspacePanel({
       <div
         role="tablist"
         aria-label="Workspace panel"
-        className="mb-3 flex gap-1 border-b border-border"
+        className="mb-3 flex gap-1 rounded-lg bg-surface-2 p-1"
       >
         {TABS.map((name, i) => (
           <button
@@ -56,10 +56,10 @@ export function WorkspacePanel({
             tabIndex={tab === name ? 0 : -1}
             onClick={() => setTab(name)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
+            className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium ${
               tab === name
-                ? 'border-accent text-text-primary'
-                : 'border-transparent text-text-secondary hover:text-text-primary'
+                ? 'bg-surface-3 font-semibold text-text-primary'
+                : 'text-text-secondary hover:text-text-primary'
             }`}
           >
             {name}

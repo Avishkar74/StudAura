@@ -24,7 +24,7 @@ export function ContinueLearning({ item }: { item: LearningItem }) {
   const { video, path, playback_pct: pct } = item
   const title = video.title
   return (
-    <article className="flex flex-col gap-4 rounded-xl border border-border bg-surface-1 p-4 sm:flex-row">
+    <article className="card flex h-full flex-col gap-4 p-4 sm:flex-row">
       <Thumbnail
         src={video.thumbnail_url}
         className="aspect-video w-full shrink-0 overflow-hidden rounded-lg sm:w-64"
@@ -52,7 +52,7 @@ export function ContinueLearning({ item }: { item: LearningItem }) {
         <Link
           to={learnUrl(item)}
           aria-label={`Resume ${title}`}
-          className="mt-auto inline-flex w-fit items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-text-primary hover:bg-accent-hover"
+          className="mt-auto inline-flex w-fit items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
         >
           <Play className="size-4" aria-hidden />
           Resume

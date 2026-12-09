@@ -46,7 +46,7 @@ export function AllPathsPage() {
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">All Learning Paths</h1>
+          <h1 className="page-title">All Learning Paths</h1>
           <p className="mt-1 text-text-secondary">
             Manage and explore all your learning paths in one place.
           </p>

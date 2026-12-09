@@ -162,7 +162,7 @@ export function Workspace({ item, back, previous, next, pathId }: WorkspaceProps
   }
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="mx-auto grid max-w-7xl gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_28rem]">
       <div className="flex min-w-0 flex-col gap-4">
         <Link
           to={back.to}
@@ -225,7 +225,7 @@ export function Workspace({ item, back, previous, next, pathId }: WorkspaceProps
 
         <section
           aria-label="Playback progress"
-          className="flex flex-col gap-3 rounded-xl border border-border bg-surface-1 p-4"
+          className="flex flex-col gap-3 border-t border-border pt-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Playback progress</h2>

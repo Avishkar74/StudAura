@@ -20,12 +20,12 @@ export function AddMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-accent-hover"
+        className="inline-flex items-center justify-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-2"
       >
         <Plus className="size-4" aria-hidden />
         <span className="hidden sm:inline">Add</span>
         <span className="sr-only sm:hidden">Add</span>
-        <ChevronDown className="size-4" aria-hidden />
+        <ChevronDown className="hidden size-4 sm:block" aria-hidden />
       </button>
 
       {open && (

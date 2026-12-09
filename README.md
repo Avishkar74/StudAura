@@ -3,7 +3,7 @@
 <p align="center"><a href="https://stud-aura.vercel.app/"><b>Live app: stud-aura.vercel.app</b></a></p>
 
 <p align="center"><b>Watch. Capture. Track. Revise.</b><br>
-A dark-only, YouTube-inspired personal learning workspace, delivered through a complete DevSecOps pipeline.</p>
+A YouTube-inspired personal learning workspace with dark and light themes, delivered through a complete DevSecOps pipeline.</p>
 
 <p align="center">
 <a href="https://github.com/Avishkar74/StudAura/actions/workflows/ci.yml"><img src="https://github.com/Avishkar74/StudAura/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -173,8 +173,31 @@ replica.
    confirmation off for development if you hit the limit).
 3. Add the site URL under Authentication > URL Configuration (for a deployment, its address plus
    `/**` under Redirect URLs).
-4. The backend verifies tokens against the project's public JWKS, so no JWT secret is needed on
+4. For **Continue with Google**: in Google Cloud Console create an OAuth client (type "Web
+   application") with `https://<project-ref>.supabase.co/auth/v1/callback` as an authorised
+   redirect URI, then paste its client ID and secret into Authentication > Providers > Google. The
+   app's own address with `/**` (for example `http://localhost:5173/**`) must be under Redirect URLs.
+   No app environment variable is needed, and the secret stays in Supabase.
+5. The backend verifies tokens against the project's public JWKS, so no JWT secret is needed on
    projects using asymmetric signing keys.
+
+### Admin dashboard
+
+`/admin` shows platform totals, 14 days of sign-ups, active users and watch time, and a searchable
+user list. It is read-only and never returns note text, comments or video titles. Only accounts
+whose Supabase `app_metadata.role` is `admin` can use it; the API checks that claim on the signed
+token, and users can't set it themselves. To grant it, run this in the Supabase SQL editor, then
+sign out and back in:
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'
+where email = 'you@example.com';
+```
+
+Removing the role takes effect when the person's current token expires (one hour by default). The
+figures come from the app's database, so a local Compose stack counts only local data. The visual
+design is described in [`docs/design/DESIGN.md`](docs/design/DESIGN.md).
 
 ## Tests and code quality
 

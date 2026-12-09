@@ -63,7 +63,7 @@ export function AppShell() {
     <ShellContext.Provider value={actions}>
       <a
         href="#main"
-        className="sr-only z-50 rounded-lg bg-accent px-4 py-2 font-semibold text-text-primary focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-lg bg-accent px-4 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Skip to main content
       </a>
@@ -76,7 +76,7 @@ export function AppShell() {
             <div
               aria-hidden
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 top-18 z-30 bg-bg/70"
+              className="fixed inset-0 top-14 z-30 bg-scrim"
             />
           )}
 
@@ -87,7 +87,7 @@ export function AppShell() {
               'bg-bg border-border shrink-0 border-r transition-[width,transform] duration-200',
               isDesktop
                 ? `${railMode ? 'w-18' : 'w-64'} relative`
-                : `fixed top-18 bottom-0 left-0 z-40 w-72 ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`,
+                : `fixed top-14 bottom-0 left-0 z-40 w-72 ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`,
             ].join(' ')}
             // A closed drawer must not be reachable by keyboard or screen reader.
             {...(!isDesktop && !drawerOpen ? { inert: '' } : {})}

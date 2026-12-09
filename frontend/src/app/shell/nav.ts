@@ -5,6 +5,7 @@ import {
   Notebook,
   RotateCcw,
   Settings,
+  ShieldCheck,
   Target,
   type LucideIcon,
 } from 'lucide-react'
@@ -28,11 +29,5 @@ export const MAIN_NAV: NavItem[] = [
 
 export const SETTINGS_NAV: NavItem = { to: '/settings', label: 'Settings', icon: Settings }
 
-/** Learning paths get a stable accent from the design tokens, by position. */
-export const PATH_COLORS = [
-  'text-accent',
-  'text-info',
-  'text-success',
-  'text-revision',
-  'text-warning',
-] as const
+/** Shown to admins only. */
+export const ADMIN_NAV: NavItem = { to: '/admin', label: 'Admin', icon: ShieldCheck }

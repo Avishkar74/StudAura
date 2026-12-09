@@ -30,7 +30,7 @@ export function NotesPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">My Notes</h1>
+        <h1 className="page-title">My Notes</h1>
         <p className="mt-1 text-text-secondary">Every note you&apos;ve written, in one place.</p>
       </div>
 
@@ -133,12 +133,9 @@ export function NotesPage() {
             {notes.data.total > notes.data.items.length &&
               ` · showing the ${notes.data.items.length} most recently edited`}
           </p>
-          <ul className="flex flex-col gap-3">
+          <ul className="list-divided">
             {notes.data.items.map((n) => (
-              <li
-                key={n.video_id}
-                className="flex flex-col gap-2 rounded-xl border border-border bg-surface-1 p-4 sm:flex-row sm:items-start"
-              >
+              <li key={n.video_id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start">
                 <div className="min-w-0 flex-1">
                   <h3 className="line-clamp-1 font-semibold">{n.title}</h3>
                   <p className="mt-0.5 line-clamp-2 text-sm text-text-secondary">{n.snippet}</p>

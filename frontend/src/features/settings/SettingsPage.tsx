@@ -15,7 +15,7 @@ import { formatDate } from '@/lib/time'
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-surface-1 p-5">
+    <section className="card p-5">
       <h2 className="text-lg font-semibold">{title}</h2>
       {hint && <p className="mt-1 text-sm text-text-secondary">{hint}</p>}
       <div className="mt-4">{children}</div>
@@ -78,7 +78,7 @@ export function SettingsPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5 p-4 sm:p-6">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="page-title">Settings</h1>
         <p className="mt-1 text-text-secondary">Your profile, your goal and your account.</p>
       </header>
 
