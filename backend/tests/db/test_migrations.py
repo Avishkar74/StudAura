@@ -19,6 +19,7 @@ EXPECTED_TABLES = {
     "learning_goals",
     "revision_items",
     "saved_videos",
+    "note_chunks",
 }
 
 

@@ -3,6 +3,7 @@
 from app.models.base import Base
 from app.models.goal import LearningGoal
 from app.models.learning_path import LearningPath, LearningPathVideo
+from app.models.note_chunk import NoteChunk
 from app.models.notes import VideoComment, VideoNote
 from app.models.progress import VideoProgress, ViewingSession
 from app.models.revision import RevisionItem
@@ -15,6 +16,7 @@ __all__ = [
     "LearningGoal",
     "LearningPath",
     "LearningPathVideo",
+    "NoteChunk",
     "RevisionItem",
     "SavedVideo",
     "User",

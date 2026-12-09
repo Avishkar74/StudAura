@@ -14,12 +14,17 @@ from app.core.auth import TokenClaims, unauthorized, verify_supabase_token
 from app.core.errors import ApiError
 from app.core.settings import settings
 from app.db import get_db
+from app.integrations.ai.base import AIProvider
+from app.integrations.ai.fake import FakeAIProvider
+from app.integrations.ai.openai_client import OpenAICompatibleProvider
 from app.integrations.youtube.client import HttpYouTubeClient
 from app.integrations.youtube.fake import FakeYouTubeClient
 from app.integrations.youtube.models import YouTubeClient
 from app.models import User
+from app.repositories import ai as ai_repo
 from app.repositories import goals as goals_repo
 from app.repositories import users as users_repo
+from app.services import ai as ai_service
 from app.services import goals as goal_rules
 
 # auto_error=False so a missing header gives our 401 envelope instead of FastAPI's 403.
@@ -98,3 +103,42 @@ def get_youtube_client() -> YouTubeClient:
 
 
 YouTube = Annotated[YouTubeClient, Depends(get_youtube_client)]
+
+
+@lru_cache
+def _fake_ai_provider() -> FakeAIProvider:
+    return FakeAIProvider()
+
+
+@lru_cache
+def _ai_provider() -> OpenAICompatibleProvider:
+    return OpenAICompatibleProvider(
+        base_url=settings.AI_BASE_URL,
+        api_key=settings.AI_API_KEY,
+        chat_model=settings.AI_CHAT_MODEL,
+        embed_model=settings.AI_EMBED_MODEL,
+        timeout=settings.AI_TIMEOUT_SECONDS,
+        embed_dim=settings.AI_EMBED_DIM,
+    )
+
+
+def get_ai_provider() -> AIProvider:
+    """The offline fake under APP_ENV=test (CI never calls a model), else the configured one."""
+    return _fake_ai_provider() if settings.is_test else _ai_provider()
+
+
+AI = Annotated[AIProvider, Depends(get_ai_provider)]
+
+
+async def require_ai(db: DbSession, user: CurrentUser) -> User:
+    """Gate for the AI features: switched on, the caller opted in, and under today's cap."""
+    if not settings.AI_ENABLED:
+        raise ApiError(503, "AI_NOT_CONFIGURED", "AI features are not switched on.")
+    if not await ai_repo.get_opt_in(db, user.id):
+        raise ApiError(403, "AI_CONSENT_REQUIRED", "Turn on AI features for your notes first.")
+    if ai_service.over_daily_limit(user.id):
+        raise ApiError(429, "AI_DAILY_LIMIT", "You've reached today's AI limit. Try tomorrow.")
+    return user
+
+
+AiUser = Annotated[User, Depends(require_ai)]

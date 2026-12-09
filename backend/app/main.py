@@ -8,6 +8,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.v1 import (
     admin,
+    ai,
     comments,
     dashboard,
     goals,
@@ -55,6 +56,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(me.router)
     app.include_router(admin.router)
+    app.include_router(ai.router)
     app.include_router(learning_paths.router)
     app.include_router(videos.router)
     app.include_router(playlists.router)

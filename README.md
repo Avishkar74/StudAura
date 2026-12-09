@@ -199,6 +199,46 @@ Removing the role takes effect when the person's current token expires (one hour
 figures come from the app's database, so a local Compose stack counts only local data. The visual
 design is described in [`docs/design/DESIGN.md`](docs/design/DESIGN.md).
 
+### AI features: ask your notes and quizzes
+
+Students can ask questions in plain words and get an answer built only from their own notes, with
+links to the videos it came from (**Ask Your Notes**), and generate a short multiple-choice quiz
+from any note (**Quiz me** on My Notes).
+
+- **Opt-in.** Nothing is embedded or sent to a provider until the student turns AI on; turning it
+  off deletes their embeddings. Every query is scoped to the signed-in user.
+- **Retrieval.** Notes are split into passages, embedded (768 dimensions) and stored in a
+  `note_chunks` table with a pgvector HNSW index. Passages are re-embedded lazily when a note is
+  edited or the embedding model changes.
+- **Grounded answers.** The model gets the top passages and returns a structured answer plus the
+  numbers of the passages it used. Citations that do not point at a supplied passage are dropped,
+  and with no relevant passage the model is not called at all.
+- **One adapter, any provider.** The `openai` SDK talks to any OpenAI-compatible endpoint, so
+  switching between local Ollama, Gemini and OpenAI is a change to `AI_*` variables only, with no
+  code change. Tests and CI use an offline fake provider and never call a model.
+- **Limits.** A per-user daily request cap (`AI_DAILY_LIMIT`) and a provider timeout.
+
+Local setup with Ollama (free, nothing leaves your machine):
+
+```bash
+ollama pull nomic-embed-text && ollama pull qwen2.5:7b
+# .env: AI_ENABLED=true  (the defaults point at Ollama on localhost)
+docker compose exec backend alembic upgrade head    # enables pgvector and adds note_chunks
+```
+
+On Supabase the migration runs `CREATE EXTENSION vector`. Inside Docker, Ollama on the host is
+`http://host.docker.internal:11434/v1`. Free-tier hosted models (for example Gemini) may use your
+content to improve the provider's products, so use them with demo data, not real students' notes.
+
+Measure retrieval quality (recall@1/3/5 and MRR on 20 seeded notes and questions):
+
+```bash
+cd backend && python -m evals.retrieval
+```
+
+With `nomic-embed-text` this scored recall@5 = 1.00 and MRR = 0.97 on the seeded set. The set is
+small and its questions are written by us, so treat it as a regression check, not a benchmark.
+
 ## Tests and code quality
 
 ```bash

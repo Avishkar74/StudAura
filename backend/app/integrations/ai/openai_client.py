@@ -1,0 +1,58 @@
+"""One adapter for every OpenAI-compatible endpoint (OpenAI, Gemini, Ollama) via the openai SDK."""
+
+import math
+
+from openai import APIError, AsyncOpenAI
+from pydantic import ValidationError
+
+from app.integrations.ai.base import EMBED_DIM, AIError, Message, T
+
+
+class OpenAICompatibleProvider:
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        api_key: str,
+        chat_model: str,
+        embed_model: str,
+        timeout: float,
+        embed_dim: int = EMBED_DIM,
+    ) -> None:
+        self._client = AsyncOpenAI(base_url=base_url, api_key=api_key, timeout=timeout)
+        self._chat_model = chat_model
+        self.model = embed_model
+        self._dim = embed_dim
+
+    async def parse(self, messages: list[Message], schema: type[T]) -> T:
+        try:
+            completion = await self._client.chat.completions.parse(
+                model=self._chat_model,
+                messages=messages,  # type: ignore[arg-type]
+                response_format=schema,
+                temperature=0.2,
+            )
+        except (APIError, ValidationError) as exc:
+            # Do not chain: provider errors can echo the prompt, which holds note text.
+            raise AIError(f"chat call failed ({type(exc).__name__})") from None
+        parsed = completion.choices[0].message.parsed
+        if parsed is None:
+            raise AIError("the model did not return the requested structure")
+        return parsed
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        try:
+            response = await self._client.embeddings.create(
+                model=self.model, input=texts, dimensions=self._dim
+            )
+        except APIError as exc:
+            raise AIError(f"embedding call failed ({type(exc).__name__})") from None
+        vectors = [item.embedding for item in sorted(response.data, key=lambda d: d.index)]
+        if len(vectors) != len(texts) or any(len(v) != self._dim for v in vectors):
+            raise AIError(f"the embedding model must return {self._dim} dimensions")
+        return [_unit(v) for v in vectors]
+
+
+def _unit(vector: list[float]) -> list[float]:
+    norm = math.sqrt(sum(x * x for x in vector)) or 1.0
+    return [x / norm for x in vector]

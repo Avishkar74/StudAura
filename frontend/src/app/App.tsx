@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { isSupabaseConfigured } from '@/app/supabase'
 import { AdminPage } from '@/features/admin/AdminPage'
+import { AiPage } from '@/features/ai/AiPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RedirectIfAuthed, RequireAuth } from '@/features/auth/RequireAuth'
 import { SignupPage } from '@/features/auth/SignupPage'
@@ -54,6 +55,7 @@ export function App() {
             <Route path="/goals" element={<GoalsPage />} />
             <Route path="/revision" element={<RevisionPage />} />
             <Route path="/notes" element={<NotesPage />} />
+            <Route path="/ask" element={<AiPage />} />
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/admin" element={<AdminPage />} />

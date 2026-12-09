@@ -1,0 +1,186 @@
+{
+ "notes": [
+  {
+   "id": "mutex",
+   "title": "Mutex",
+   "text": "A mutex lets only one thread hold a lock at a time. It protects shared state from being changed by two threads at once, which prevents race conditions."
+  },
+  {
+   "id": "deadlock",
+   "title": "Deadlock",
+   "text": "Deadlock happens when threads wait on each other forever. Each one holds a resource the other needs. Acquiring locks in a fixed global order avoids it."
+  },
+  {
+   "id": "quicksort",
+   "title": "Quicksort",
+   "text": "Quicksort picks a pivot, partitions the array into smaller and larger items, then sorts each side recursively. Average time is n log n but a bad pivot makes it quadratic."
+  },
+  {
+   "id": "heap",
+   "title": "Heap",
+   "text": "A binary heap is a tree stored in an array where each parent is larger than its children. It gives the maximum in constant time and powers priority queues."
+  },
+  {
+   "id": "hashmap",
+   "title": "Hashmap",
+   "text": "A hash table maps keys to buckets using a hash function. Lookups are constant time on average. Collisions are handled by chaining or open addressing."
+  },
+  {
+   "id": "bigO",
+   "title": "Bigo",
+   "text": "Big O notation describes how running time grows as the input gets larger. It ignores constants and lower order terms, so 3n + 5 is just O(n)."
+  },
+  {
+   "id": "tcp",
+   "title": "Tcp",
+   "text": "TCP gives reliable ordered delivery over an unreliable network. It uses a three way handshake, sequence numbers, acknowledgements and retransmission of lost packets."
+  },
+  {
+   "id": "dns",
+   "title": "Dns",
+   "text": "DNS translates human readable domain names into IP addresses. Resolvers ask root, top level and authoritative servers and cache answers for their time to live."
+  },
+  {
+   "id": "http",
+   "title": "Http",
+   "text": "HTTP is a request response protocol. Methods like GET and POST say what to do, and status codes such as 404 and 500 report what happened."
+  },
+  {
+   "id": "sql_join",
+   "title": "Sql Join",
+   "text": "A join combines rows from two tables on a matching column. An inner join keeps only matches while a left join also keeps unmatched rows from the left table."
+  },
+  {
+   "id": "index",
+   "title": "Index",
+   "text": "A database index is a sorted structure, usually a B-tree, that lets the engine find rows without scanning the whole table. It speeds reads but slows writes."
+  },
+  {
+   "id": "acid",
+   "title": "Acid",
+   "text": "ACID stands for atomicity, consistency, isolation and durability. A transaction either fully commits or has no effect, and committed data survives a crash."
+  },
+  {
+   "id": "docker",
+   "title": "Docker",
+   "text": "A container packages an app with its dependencies and shares the host kernel. Images are built in layers, so unchanged layers are reused from the cache."
+  },
+  {
+   "id": "k8s",
+   "title": "K8S",
+   "text": "Kubernetes schedules containers across a cluster. A deployment keeps the desired number of pods running and replaces any that fail."
+  },
+  {
+   "id": "git",
+   "title": "Git",
+   "text": "Git stores history as a graph of commits. A branch is just a movable pointer to a commit, and a merge joins two lines of history."
+  },
+  {
+   "id": "gradient",
+   "title": "Gradient",
+   "text": "Gradient descent trains a model by repeatedly stepping its parameters against the gradient of the loss. The learning rate controls the step size."
+  },
+  {
+   "id": "overfit",
+   "title": "Overfit",
+   "text": "Overfitting means a model memorises the training data and performs badly on new data. Regularisation and more data both reduce it."
+  },
+  {
+   "id": "recursion",
+   "title": "Recursion",
+   "text": "Recursion solves a problem by calling the same function on a smaller input. Every recursive function needs a base case that stops the calls."
+  },
+  {
+   "id": "bst",
+   "title": "Bst",
+   "text": "A binary search tree keeps smaller keys on the left and larger keys on the right, so a search halves the remaining nodes. Unbalanced trees degrade to linear time."
+  },
+  {
+   "id": "oauth",
+   "title": "Oauth",
+   "text": "OAuth lets an app act for a user without seeing their password. The user approves access at the provider, which hands the app a limited token."
+  }
+ ],
+ "questions": [
+  {
+   "question": "How do I stop two threads changing the same data together?",
+   "relevant": "mutex"
+  },
+  {
+   "question": "Why do programs freeze when threads wait for each other?",
+   "relevant": "deadlock"
+  },
+  {
+   "question": "Which sorting method partitions around a chosen element?",
+   "relevant": "quicksort"
+  },
+  {
+   "question": "What structure backs a priority queue?",
+   "relevant": "heap"
+  },
+  {
+   "question": "How does a dictionary find a value so fast?",
+   "relevant": "hashmap"
+  },
+  {
+   "question": "What does O(n) actually say about an algorithm?",
+   "relevant": "bigO"
+  },
+  {
+   "question": "How does the internet guarantee packets arrive in order?",
+   "relevant": "tcp"
+  },
+  {
+   "question": "How does google.com turn into an IP address?",
+   "relevant": "dns"
+  },
+  {
+   "question": "What does a 404 response mean?",
+   "relevant": "http"
+  },
+  {
+   "question": "What is the difference between inner and left join?",
+   "relevant": "sql_join"
+  },
+  {
+   "question": "Why does adding an index make queries faster?",
+   "relevant": "index"
+  },
+  {
+   "question": "What guarantees does a database transaction give?",
+   "relevant": "acid"
+  },
+  {
+   "question": "Why are image builds quick the second time?",
+   "relevant": "docker"
+  },
+  {
+   "question": "What restarts crashed pods automatically?",
+   "relevant": "k8s"
+  },
+  {
+   "question": "What is a branch really in version control?",
+   "relevant": "git"
+  },
+  {
+   "question": "How does a neural network learn its weights?",
+   "relevant": "gradient"
+  },
+  {
+   "question": "Why does my model do great on training data but fail in production?",
+   "relevant": "overfit"
+  },
+  {
+   "question": "What stops a function from calling itself forever?",
+   "relevant": "recursion"
+  },
+  {
+   "question": "How does searching a sorted tree skip half the data?",
+   "relevant": "bst"
+  },
+  {
+   "question": "How can an app sign me in without knowing my password?",
+   "relevant": "oauth"
+  }
+ ]
+}

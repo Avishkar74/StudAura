@@ -5,6 +5,7 @@ import {
   Notebook,
   RotateCcw,
   Settings,
+  Sparkles,
   ShieldCheck,
   Target,
   type LucideIcon,
@@ -24,6 +25,7 @@ export const MAIN_NAV: NavItem[] = [
   { to: '/goals', label: 'Daily Goals', icon: Target },
   { to: '/revision', label: 'Needs Revision', icon: RotateCcw },
   { to: '/notes', label: 'My Notes', icon: Notebook },
+  { to: '/ask', label: 'Ask Your Notes', icon: Sparkles },
   { to: '/library', label: 'Saved Videos', icon: BookOpen },
 ]
 

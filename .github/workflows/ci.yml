@@ -27,7 +27,7 @@ jobs:
     services:
       # The DB tests and the Alembic migration test create throwaway databases on this server.
       postgres:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
