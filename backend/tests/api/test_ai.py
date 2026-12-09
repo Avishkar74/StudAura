@@ -1,5 +1,4 @@
 import uuid
-from collections.abc import Iterator
 from typing import Any
 
 import httpx
@@ -7,26 +6,13 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import _fake_ai_provider
 from app.core.settings import settings
 from app.integrations.ai.fake import FakeAIProvider
 from app.models import NoteChunk, Video
-from app.services import ai as ai_service
 from tests.api.helpers import Actor
 from tests.api.test_notes import make_user, put, video_for
 
 AI = "/api/v1/ai"
-
-
-@pytest.fixture
-def fake_ai(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeAIProvider]:
-    monkeypatch.setattr(settings, "AI_ENABLED", True)
-    monkeypatch.setattr(settings, "AI_DAILY_LIMIT", 50)
-    fake = _fake_ai_provider()
-    fake.payload, fake.fail, fake.parse_calls = None, False, []
-    ai_service._usage.clear()
-    yield fake
-    fake.payload, fake.fail = None, False
 
 
 async def opt_in(client: httpx.AsyncClient, who: Actor, session: AsyncSession) -> None:

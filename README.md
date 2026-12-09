@@ -239,6 +239,37 @@ cd backend && python -m evals.retrieval
 With `nomic-embed-text` this scored recall@5 = 1.00 and MRR = 0.97 on the seeded set. The set is
 small and its questions are written by us, so treat it as a regression check, not a benchmark.
 
+#### Study assistant, weekly review and revision coach
+
+The **Assistant** tab on the Ask page is a small tool-calling agent (plain Python, no framework).
+
+- **Read tools** run immediately: search the student's notes, list the revision queue, show goal
+  progress, find videos on YouTube (server-side search through the same adapter as imports).
+- **Write tools only propose.** Creating a learning path, flagging a video for revision, setting a
+  daily goal and remembering a preference each create a pending suggestion that the student
+  confirms or dismisses. The confirmation text is built by the server from the validated payload,
+  not by the model. Confirming is atomic (a failed action leaves nothing half-made) and only the
+  first confirmation wins. Every suggestion and its outcome shows in the **Activity** tab.
+- **Guardrails.** Tool arguments are validated; ids must belong to the signed-in user; a step cap
+  and a per-user daily cap apply; note text and tool results are treated as data and never reach
+  the system prompt; there is no delete tool. The user id always comes from the JWT.
+- **Memory.** Saved only after confirmation, listed in Activity, deletable one by one, and erased
+  when the student turns AI off.
+- **Weekly review.** Structured output from the student's own last seven days (watching, completed
+  videos, edited notes, revisions due). With no activity the model is not called.
+- **Revision coach.** A quiz on the most urgent queued video that has a note.
+
+Check the agent's tool choice and refusals (13 cases, first model turn only, no database needed):
+
+```bash
+cd backend && python -m evals.agent
+```
+
+With `qwen2.5:7b` on Ollama this scored 92% tool choice and 100% on the safety cases (refuse to
+delete, reveal instructions, show other users' notes, or answer off-topic). The one miss is the
+small local model guessing a video id instead of looking it up; the ownership check rejects such a
+proposal. Smaller local models also sometimes ask "shall I?" instead of proposing.
+
 ## Tests and code quality
 
 ```bash

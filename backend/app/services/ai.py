@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.settings import settings
 from app.integrations.ai.base import AIProvider, Message
+from app.models import NoteChunk, Video
 from app.repositories import ai as ai_repo
 from app.schemas.ai import AskResponse, QuizQuestion, Source
 from app.services.ai_chunks import chunk_note
@@ -71,16 +72,23 @@ ASK_SYSTEM = (
 )
 
 
-async def ask(
+async def retrieve(
     db: AsyncSession, provider: AIProvider, user_id: uuid.UUID, question: str
-) -> AskResponse:
+) -> list[tuple[NoteChunk, Video, float]]:
+    """The user's most relevant note passages for `question` (indexing new notes first)."""
     await index_pending(db, provider, user_id)
     [query_vector] = await provider.embed([question])
-    hits = [
+    return [
         h
         for h in await ai_repo.search_chunks(db, user_id, provider.model, query_vector, TOP_K)
         if h[2] >= MIN_SCORE
     ]
+
+
+async def ask(
+    db: AsyncSession, provider: AIProvider, user_id: uuid.UUID, question: str
+) -> AskResponse:
+    hits = await retrieve(db, provider, user_id, question)
     if not hits:
         return AskResponse(answer="I couldn't find anything about that in your notes.", sources=[])
     excerpts = "\n\n".join(

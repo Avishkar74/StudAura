@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listNotes } from '@/api/library'
 import { Button } from '@/components/Button'
+import { quizVideo } from '@/api/ai'
 import { QuizModal } from '@/features/ai/QuizModal'
 import { useAiStatus } from '@/features/ai/queries'
 import { learnUrl } from '@/features/dashboard/ContinueLearning'
@@ -175,7 +176,14 @@ export function NotesPage() {
           </ul>
         </>
       )}
-      {quiz && <QuizModal videoId={quiz.id} title={quiz.title} onClose={() => setQuiz(null)} />}
+      {quiz && (
+        <QuizModal
+          queryKey={['ai', 'quiz', quiz.id]}
+          load={async () => (await quizVideo(quiz.id)).questions}
+          title={quiz.title}
+          onClose={() => setQuiz(null)}
+        />
+      )}
     </div>
   )
 }

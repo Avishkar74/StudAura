@@ -1,11 +1,12 @@
 """One adapter for every OpenAI-compatible endpoint (OpenAI, Gemini, Ollama) via the openai SDK."""
 
 import math
+from typing import Any, cast
 
 from openai import APIError, AsyncOpenAI
 from pydantic import ValidationError
 
-from app.integrations.ai.base import EMBED_DIM, AIError, Message, T
+from app.integrations.ai.base import EMBED_DIM, AIError, AssistantTurn, Message, T, ToolCall
 
 
 class OpenAICompatibleProvider:
@@ -39,6 +40,27 @@ class OpenAICompatibleProvider:
         if parsed is None:
             raise AIError("the model did not return the requested structure")
         return parsed
+
+    async def chat_tools(
+        self, messages: list[Message], tools: list[dict[str, Any]]
+    ) -> AssistantTurn:
+        try:
+            completion = await self._client.chat.completions.create(
+                model=self._chat_model,
+                messages=cast(Any, messages),
+                tools=cast(Any, tools),
+                tool_choice="auto",
+                temperature=0.2,
+            )
+        except APIError as exc:
+            raise AIError(f"chat call failed ({type(exc).__name__})") from None
+        message = completion.choices[0].message
+        calls = [
+            ToolCall(id=c.id, name=c.function.name, arguments=c.function.arguments)
+            for c in (message.tool_calls or [])
+            if c.type == "function"
+        ]
+        return AssistantTurn(content=message.content, tool_calls=calls)
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         try:

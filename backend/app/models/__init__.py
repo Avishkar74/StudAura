@@ -1,5 +1,6 @@
 """Import every model so Base.metadata is complete for Alembic autogenerate."""
 
+from app.models.ai import AiAction, AiMemory
 from app.models.base import Base
 from app.models.goal import LearningGoal
 from app.models.learning_path import LearningPath, LearningPathVideo
@@ -12,6 +13,8 @@ from app.models.user import User
 from app.models.video import Video
 
 __all__ = [
+    "AiAction",
+    "AiMemory",
     "Base",
     "LearningGoal",
     "LearningPath",

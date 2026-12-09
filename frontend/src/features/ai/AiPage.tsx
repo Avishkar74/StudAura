@@ -3,14 +3,20 @@ import { Sparkles } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { askNotes } from '@/api/ai'
-import { ApiError } from '@/api/client'
 import { Button } from '@/components/Button'
 import { useAiConsent, useAiStatus } from '@/features/ai/queries'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { ActivityTab } from './ActivityTab'
+import { AssistantTab } from './AssistantTab'
+import { errorText } from './errors'
+import { ReviewTab } from './ReviewTab'
 
-function errorText(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong. Try again.'
-}
+const TABS = [
+  { id: 'ask', label: 'Ask' },
+  { id: 'assistant', label: 'Assistant' },
+  { id: 'review', label: 'Review' },
+  { id: 'activity', label: 'Activity' },
+] as const
 
 function ConsentCard() {
   const consent = useAiConsent()
@@ -34,7 +40,7 @@ function ConsentCard() {
   )
 }
 
-function AskForm() {
+function AskTab() {
   const [question, setQuestion] = useState('')
   const ask = useMutation({ mutationFn: askNotes })
   const submit = (e: FormEvent) => {
@@ -96,6 +102,7 @@ export function AiPage() {
   useDocumentTitle('Ask Your Notes')
   const status = useAiStatus()
   const consent = useAiConsent()
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('ask')
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
@@ -116,7 +123,32 @@ export function AiPage() {
       {status.data?.available && !status.data.opted_in && <ConsentCard />}
       {status.data?.available && status.data.opted_in && (
         <>
-          <AskForm />
+          <div role="tablist" aria-label="AI tools" className="flex flex-wrap gap-2">
+            {TABS.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="tab"
+                id={`tab-${x.id}`}
+                aria-selected={tab === x.id}
+                aria-controls={`panel-${x.id}`}
+                onClick={() => setTab(x.id)}
+                className={`rounded-lg border px-3 py-1.5 text-sm font-medium ${
+                  tab === x.id
+                    ? 'border-accent text-text-primary'
+                    : 'border-border text-text-secondary hover:bg-surface-2'
+                }`}
+              >
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+            {tab === 'ask' && <AskTab />}
+            {tab === 'assistant' && <AssistantTab />}
+            {tab === 'review' && <ReviewTab />}
+            {tab === 'activity' && <ActivityTab />}
+          </div>
           <p className="flex flex-wrap items-center gap-x-3 text-xs text-text-muted">
             <Sparkles className="size-3.5" aria-hidden />
             {status.data.indexed_notes} indexed · {status.data.pending_notes} waiting · model{' '}

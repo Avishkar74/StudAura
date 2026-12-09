@@ -20,6 +20,8 @@ EXPECTED_TABLES = {
     "revision_items",
     "saved_videos",
     "note_chunks",
+    "ai_actions",
+    "ai_memories",
 }
 
 

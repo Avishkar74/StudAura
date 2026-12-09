@@ -9,7 +9,7 @@ import math
 import re
 from typing import Any
 
-from app.integrations.ai.base import EMBED_DIM, AIError, Message, T
+from app.integrations.ai.base import EMBED_DIM, AIError, AssistantTurn, Message, T
 
 _WORD = re.compile(r"[a-z0-9]+")
 
@@ -29,12 +29,23 @@ class FakeAIProvider:
         self.payload: dict[str, Any] | None = None
         self.fail = False
         self.parse_calls: list[list[Message]] = []
+        # Scripted tool-calling turns, returned in order; every request is recorded.
+        self.script: list[AssistantTurn] = []
+        self.tool_requests: list[list[Message]] = []
 
     async def parse(self, messages: list[Message], schema: type[T]) -> T:
         self.parse_calls.append(messages)
         if self.fail or self.payload is None:
             raise AIError("fake provider failure")
         return schema.model_validate(self.payload)
+
+    async def chat_tools(
+        self, messages: list[Message], tools: list[dict[str, Any]]
+    ) -> AssistantTurn:
+        self.tool_requests.append([dict(m) for m in messages])
+        if self.fail or not self.script:
+            raise AIError("fake provider failure")
+        return self.script.pop(0)
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         if self.fail:

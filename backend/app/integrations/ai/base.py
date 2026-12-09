@@ -1,12 +1,14 @@
 """Provider-neutral AI interfaces. Routers and services depend on these, never on an SDK."""
 
-from typing import Protocol, TypeVar
+from dataclasses import dataclass, field
+from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
 
-Message = dict[str, str]  # {"role": "system" | "user" | "assistant", "content": "..."}
+# An OpenAI-style chat message: {"role": ..., "content": ...}, plus tool_calls / tool_call_id.
+Message = dict[str, Any]
 
 # The size of note_chunks.embedding (changing it needs a migration and a re-embed).
 EMBED_DIM = 768
@@ -16,7 +18,26 @@ class AIError(Exception):
     """The provider failed or returned something unusable. The message never holds user text."""
 
 
+@dataclass(frozen=True)
+class ToolCall:
+    id: str
+    name: str
+    arguments: str  # the model's raw JSON text; callers validate it
+
+
+@dataclass(frozen=True)
+class AssistantTurn:
+    content: str | None
+    tool_calls: list[ToolCall] = field(default_factory=list)
+
+
 class LLMClient(Protocol):
+    async def chat_tools(
+        self, messages: list[Message], tools: list[dict[str, Any]]
+    ) -> AssistantTurn:
+        """One model turn that may ask to call tools (OpenAI function-calling format)."""
+        ...
+
     async def parse(self, messages: list[Message], schema: type[T]) -> T:
         """Chat completion constrained to `schema` (structured output), validated."""
         ...

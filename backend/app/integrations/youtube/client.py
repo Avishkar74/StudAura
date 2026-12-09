@@ -112,6 +112,28 @@ class HttpYouTubeClient:
         )
         return parse_videos_response(payload)
 
+    async def search_videos(self, query: str, limit: int) -> list[VideoMetadata]:
+        payload = await self._get(
+            "search",
+            {
+                "part": "id",
+                "type": "video",
+                "videoEmbeddable": "true",
+                "q": query,
+                "maxResults": str(min(limit, 10)),
+            },
+            missing=YouTubeUpstreamError,
+        )
+        ids = [
+            item["id"]["videoId"]
+            for item in payload.get("items", [])
+            if isinstance(item, dict)
+            and isinstance(item.get("id"), dict)
+            and isinstance(item["id"].get("videoId"), str)
+        ]
+        found = await self.get_videos(ids)
+        return [found[i] for i in ids if i in found]
+
     async def get_playlist_page(self, playlist_id: str, page_token: str | None) -> PlaylistPage:
         params = {
             "part": "snippet,contentDetails",

@@ -130,15 +130,21 @@ def get_ai_provider() -> AIProvider:
 AI = Annotated[AIProvider, Depends(get_ai_provider)]
 
 
-async def require_ai(db: DbSession, user: CurrentUser) -> User:
-    """Gate for the AI features: switched on, the caller opted in, and under today's cap."""
+async def require_ai_consent(db: DbSession, user: CurrentUser) -> User:
+    """Gate for AI endpoints that call no model: switched on and the caller opted in."""
     if not settings.AI_ENABLED:
         raise ApiError(503, "AI_NOT_CONFIGURED", "AI features are not switched on.")
     if not await ai_repo.get_opt_in(db, user.id):
         raise ApiError(403, "AI_CONSENT_REQUIRED", "Turn on AI features for your notes first.")
+    return user
+
+
+async def require_ai(user: Annotated[User, Depends(require_ai_consent)]) -> User:
+    """Gate for endpoints that call a model: consent plus today's per-user cap."""
     if ai_service.over_daily_limit(user.id):
         raise ApiError(429, "AI_DAILY_LIMIT", "You've reached today's AI limit. Try tomorrow.")
     return user
 
 
 AiUser = Annotated[User, Depends(require_ai)]
+AiConsentUser = Annotated[User, Depends(require_ai_consent)]

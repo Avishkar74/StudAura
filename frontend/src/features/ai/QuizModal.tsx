@@ -1,29 +1,26 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { quizVideo } from '@/api/ai'
+import type { QuizQuestion } from '@/api/ai'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/Button'
 import { Modal } from '@/components/Modal'
 
-/** Multiple-choice questions generated from one note. Nothing is stored. */
+/** Multiple-choice questions, loaded by `load` (generated from a note; nothing is stored). */
 export function QuizModal({
-  videoId,
+  queryKey,
+  load,
   title,
   onClose,
 }: {
-  videoId: string
+  queryKey: readonly unknown[]
+  load: () => Promise<QuizQuestion[]>
   title: string
   onClose: () => void
 }) {
-  const quiz = useQuery({
-    queryKey: ['ai', 'quiz', videoId],
-    queryFn: () => quizVideo(videoId),
-    staleTime: Infinity,
-    retry: false,
-  })
+  const quiz = useQuery({ queryKey, queryFn: load, staleTime: Infinity, retry: false })
   const [picked, setPicked] = useState<Record<number, number>>({})
   const [checked, setChecked] = useState(false)
-  const questions = quiz.data?.questions ?? []
+  const questions = quiz.data ?? []
   const score = questions.filter((q, i) => picked[i] === q.answer_index).length
 
   return (
