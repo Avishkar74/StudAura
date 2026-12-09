@@ -3,13 +3,17 @@ import { vi } from 'vitest'
 
 type Listener = (event: string, session: Session | null) => void
 
-export function fakeSession(email = 'ada@example.test', id = 'user-1'): Session {
+export function fakeSession(
+  email = 'ada@example.test',
+  id = 'user-1',
+  appMetadata: Record<string, unknown> = {},
+): Session {
   return {
     access_token: 'access-token',
     refresh_token: 'refresh-token',
     expires_in: 3600,
     token_type: 'bearer',
-    user: { id, email } as Session['user'],
+    user: { id, email, app_metadata: appMetadata } as unknown as Session['user'],
   } as Session
 }
 
@@ -33,6 +37,7 @@ export function createAuthMock() {
       set(fakeSession(email))
       return { data: { session }, error: null }
     }),
+    signInWithOAuth: vi.fn(async () => ({ data: { provider: 'google', url: '' }, error: null })),
     signUp: vi.fn(async () => ({ data: { session: null, user: {} }, error: null })),
     signOut: vi.fn(async () => {
       set(null)

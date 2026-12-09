@@ -81,13 +81,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { needsConfirmation: !data.session }
   }, [])
 
+  const signInWithGoogle = useCallback<AuthContextValue['signInWithGoogle']>(async (returnTo) => {
+    // Supabase sends the user back here; detectSessionInUrl picks the session out of the URL.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + returnTo },
+    })
+    return error ? { error: friendlyError(error.message) } : {}
+  }, [])
+
   const signOut = useCallback(async () => {
     await supabase.auth.signOut()
   }, [])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, session, user: session?.user ?? null, signIn, signUp, signOut }),
-    [status, session, signIn, signUp, signOut],
+    () => ({
+      status,
+      session,
+      user: session?.user ?? null,
+      signIn,
+      signUp,
+      signInWithGoogle,
+      signOut,
+    }),
+    [status, session, signIn, signUp, signInWithGoogle, signOut],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

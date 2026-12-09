@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/Button'
 import { TextField } from '@/components/TextField'
-import { AuthCard, FormError } from './AuthCard'
+import { AuthCard, FormError, GoogleSignIn } from './AuthCard'
 import { useAuth } from './useAuth'
 
 const MIN_PASSWORD_LENGTH = 8
@@ -66,6 +66,7 @@ export function SignupPage() {
         </>
       }
     >
+      <GoogleSignIn />
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <TextField
           label="Name (optional)"

@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { authMock, fakeSession } from '@/test/supabaseMock'
@@ -87,6 +87,34 @@ describe('sign in', () => {
   it('disables submit until both fields are filled', async () => {
     renderApp({ route: '/login', signedIn: false })
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeDisabled()
+  })
+})
+
+describe('continue with Google', () => {
+  it('starts the Google redirect and returns to the page the user wanted', async () => {
+    const user = userEvent.setup()
+    renderApp({ route: '/goals', signedIn: false })
+    await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+    expect(authMock.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/goals` },
+    })
+    expect(screen.getByRole('button', { name: 'Redirecting to Google…' })).toBeDisabled()
+    // Browser Back restores the page from cache; the button must work again.
+    fireEvent(window, new Event('pageshow'))
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
+  })
+
+  it('shows an error and re-enables the button when the redirect cannot start', async () => {
+    authMock.auth.signInWithOAuth.mockResolvedValueOnce({
+      data: { provider: 'google', url: null },
+      error: { message: 'Unsupported provider: provider is not enabled' },
+    } as never)
+    const user = userEvent.setup()
+    renderApp({ route: '/signup', signedIn: false })
+    await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
   })
 })
 

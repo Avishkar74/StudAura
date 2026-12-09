@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/Button'
 import { TextField } from '@/components/TextField'
-import { AuthCard, FormError } from './AuthCard'
+import { AuthCard, FormError, GoogleSignIn } from './AuthCard'
 import { useAuth } from './useAuth'
 
 export function LoginPage() {
@@ -39,6 +39,7 @@ export function LoginPage() {
         </>
       }
     >
+      <GoogleSignIn returnTo={from} />
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <TextField
           label="Email"

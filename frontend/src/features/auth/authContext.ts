@@ -15,6 +15,8 @@ export interface AuthContextValue {
   user: User | null
   signIn: (email: string, password: string) => Promise<AuthResult>
   signUp: (email: string, password: string, displayName?: string) => Promise<AuthResult>
+  /** Redirects to Google; resolves only if the redirect could not start. */
+  signInWithGoogle: (returnTo: string) => Promise<AuthResult>
   signOut: () => Promise<void>
 }
 
