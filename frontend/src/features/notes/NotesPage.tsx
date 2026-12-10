@@ -3,6 +3,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listNotes } from '@/api/library'
 import { Button } from '@/components/Button'
+import { quizVideo } from '@/api/ai'
+import { QuizModal } from '@/features/ai/QuizModal'
+import { useAiStatus } from '@/features/ai/queries'
 import { learnUrl } from '@/features/dashboard/ContinueLearning'
 import { useLearningPaths } from '@/features/learning-paths/queries'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
@@ -26,6 +29,9 @@ export function NotesPage() {
     placeholderData: (previous) => previous, // keep the list on screen while typing
   })
   const filtered = q !== '' || pathId !== ''
+  const ai = useAiStatus()
+  const canQuiz = ai.data?.available === true && ai.data.opted_in
+  const [quiz, setQuiz] = useState<{ id: string; title: string } | null>(null)
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
@@ -147,6 +153,16 @@ export function NotesPage() {
                     )}
                   </p>
                 </div>
+                {canQuiz && (
+                  <button
+                    type="button"
+                    onClick={() => setQuiz({ id: n.video_id, title: n.video.title })}
+                    aria-label={`Quiz me on ${n.video.title}`}
+                    className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm font-medium hover:bg-surface-3"
+                  >
+                    Quiz me
+                  </button>
+                )}
                 <Link
                   to={learnUrl(n)}
                   aria-label={`Open video ${n.video.title}`}
@@ -159,6 +175,14 @@ export function NotesPage() {
             ))}
           </ul>
         </>
+      )}
+      {quiz && (
+        <QuizModal
+          queryKey={['ai', 'quiz', quiz.id]}
+          load={async () => (await quizVideo(quiz.id)).questions}
+          title={quiz.title}
+          onClose={() => setQuiz(null)}
+        />
       )}
     </div>
   )

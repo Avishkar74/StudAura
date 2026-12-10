@@ -19,6 +19,15 @@ EXPECTED_TABLES = {
     "learning_goals",
     "revision_items",
     "saved_videos",
+    "note_chunks",
+    "ai_actions",
+    "ai_memories",
+    "ai_usage",
+    "ai_conversations",
+    "ai_messages",
+    "ai_weekly_reviews",
+    "quiz_attempts",
+    "video_embeddings",
 }
 
 

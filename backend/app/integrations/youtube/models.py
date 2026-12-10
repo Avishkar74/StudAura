@@ -47,3 +47,11 @@ class YouTubeClient(Protocol):
     async def get_playlist_page(self, playlist_id: str, page_token: str | None) -> PlaylistPage:
         """One page (at most PAGE_SIZE entries) in playlist order, or a `YouTubeError`."""
         ...
+
+    async def search_videos(self, query: str, limit: int) -> list[VideoMetadata]:
+        """Embeddable videos matching `query`, best match first (at most `limit`, up to 10).
+
+        The real API charges a separate, small daily quota for search, so callers must keep the
+        number of searches low.
+        """
+        ...

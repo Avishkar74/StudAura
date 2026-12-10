@@ -43,6 +43,7 @@ def _read(item: PathWithStats) -> LearningPathRead:
         needs_revision_videos=item.needs_revision_videos,
         completion_pct=item.completion_pct,
         last_activity_at=item.last_activity_at,
+        roadmap=p.roadmap,
     )
 
 

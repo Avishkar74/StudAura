@@ -109,6 +109,23 @@ class FakeYouTubeClient:
                 continue
         return found
 
+    async def search_videos(self, query: str, limit: int) -> list[VideoMetadata]:
+        if self.fail_with is not None:
+            raise self.fail_with
+        words = query.lower().split()
+        pool = {**{vid: None for vid in VIDEO_FIXTURES}, **self._videos}
+        found: list[VideoMetadata] = []
+        for video_id in pool:
+            try:
+                meta = self._lookup(video_id)
+            except VideoUnavailableError:
+                continue
+            if meta.availability_state == "available" and any(
+                w in meta.title.lower() for w in words
+            ):
+                found.append(meta)
+        return found[:limit]
+
     async def get_playlist_page(self, playlist_id: str, page_token: str | None) -> PlaylistPage:
         self.playlist_calls.append((playlist_id, page_token))
         if self.fail_with is not None and (

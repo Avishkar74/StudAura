@@ -37,6 +37,19 @@ class Settings(BaseSettings):
     # How long a user's profile row is reused before it is read again (0 turns the cache off).
     USER_CACHE_SECONDS: float = Field(default=60.0, ge=0, le=3600)
 
+    # AI layer. Any OpenAI-compatible endpoint works: Ollama (default, local), Gemini
+    # (https://generativelanguage.googleapis.com/v1beta/openai/) or OpenAI. Switching provider is
+    # a change to these variables only. The embedding size is fixed by the note_chunks column.
+    AI_ENABLED: bool = False
+    AI_BASE_URL: str = "http://localhost:11434/v1"
+    AI_API_KEY: str = "ollama"
+    AI_CHAT_MODEL: str = "qwen2.5:7b"
+    AI_EMBED_MODEL: str = "nomic-embed-text"
+    AI_EMBED_DIM: int = 768
+    AI_TIMEOUT_SECONDS: float = Field(default=60.0, gt=0, le=300)
+    # Requests per user per UTC day across ask / quiz / reindex (0 turns the cap off).
+    AI_DAILY_LIMIT: int = Field(default=50, ge=0)
+
     @field_validator("DATABASE_URL")
     @classmethod
     def _use_asyncpg_driver(cls, value: str) -> str:

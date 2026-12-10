@@ -19,7 +19,7 @@ from app.schemas.revisions import (
     RevisionUpdate,
 )
 from app.services import goals as goal_rules
-from app.services import progress as progress_rules
+from app.services import revision_actions
 from app.services import revisions as revision_rules
 
 router = APIRouter(prefix="/api/v1", tags=["revisions"])
@@ -125,34 +125,12 @@ async def flag_revision(
     now = datetime.now(UTC)
     _, tz = await resolve_timezone(db, user, body.timezone)
     today = goal_rules.today_in(tz, now)
-
-    if body.due_at is not None:
-        problem = revision_rules.due_date_problem(body.due_at, today)
-        if problem:
-            raise ApiError(422, "INVALID_DUE_DATE", problem)
-        item, existed = await revisions_repo.set_due(db, user.id, video_id, body.due_at)
-    else:
-        existing = await revisions_repo.get_active(db, user.id, video_id)
-        due = existing.due_at if existing else revision_rules.default_due_date(tz, now)
-        item = await revisions_repo.ensure_active(db, user.id, video_id, due)
-        existed = existing is not None
-
-    current = await progress_repo.get_progress(db, user.id, video_id)
-    status, ever_completed_at = progress_rules.apply_manual_status(
-        current.learning_status if current else "NOT_STARTED",
-        current.ever_completed_at if current else None,
-        "NEEDS_REVISION",
-        now,
-    )
-    await progress_repo.upsert_progress(
-        db,
-        user.id,
-        video_id,
-        last_position_seconds=current.last_position_seconds if current else 0.0,
-        learning_status=status,
-        ever_completed_at=ever_completed_at,
-        last_watched_at=current.last_watched_at if current else None,
-    )
+    try:
+        item, existed = await revision_actions.flag_for_revision(
+            db, user.id, video_id, due_at=body.due_at, tz=tz, now=now
+        )
+    except revision_actions.InvalidDueDateError as exc:
+        raise ApiError(422, "INVALID_DUE_DATE", str(exc)) from None
     await db.commit()
     if not existed:
         revision_events_total.labels(event="flagged").inc()
