@@ -7,6 +7,7 @@ retrieval end to end. `parse` returns whatever payload the test sets, validated 
 import hashlib
 import math
 import re
+from collections.abc import AsyncIterator
 from typing import Any
 
 from app.integrations.ai.base import EMBED_DIM, AIError, AssistantTurn, Message, T
@@ -46,6 +47,15 @@ class FakeAIProvider:
         if self.fail or not self.script:
             raise AIError("fake provider failure")
         return self.script.pop(0)
+
+    async def stream_tools(
+        self, messages: list[Message], tools: list[dict[str, Any]]
+    ) -> AsyncIterator[str | AssistantTurn]:
+        turn = await self.chat_tools(messages, tools)
+        for word in (turn.content or "").split(" "):
+            if word:
+                yield word + " "
+        yield turn
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         if self.fail:

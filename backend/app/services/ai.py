@@ -1,8 +1,8 @@
 """AI use cases: lazy indexing, grounded answers with citations, quizzes, daily cap."""
 
 import logging
-import time
 import uuid
+from datetime import UTC, datetime
 
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,20 +22,18 @@ MIN_SCORE = 0.2  # below this a chunk is noise, not evidence
 INDEX_PER_REQUEST = 25
 MAX_QUIZ_SOURCE_CHARS = 8000
 
-# shortcut: counted per process, so with several replicas the real cap is up to N times higher;
-# move to the database or Redis if the cap ever has to be exact.
-_usage: dict[tuple[uuid.UUID, int], int] = {}
 
+async def over_daily_limit(db: AsyncSession, user_id: uuid.UUID) -> bool:
+    """Count one model call for the user; True when that exceeds today's (UTC) allowance.
 
-def over_daily_limit(user_id: uuid.UUID, *, now: float | None = None) -> bool:
-    """Count one request for the user; True when that exceeds today's (UTC) allowance."""
+    Stored in the database and committed at once, so every replica shares one count and a call
+    that later fails still counts.
+    """
     if settings.AI_DAILY_LIMIT == 0:
         return False
-    day = int((now if now is not None else time.time()) // 86400)
-    for key in [k for k in _usage if k[1] != day]:
-        del _usage[key]
-    _usage[(user_id, day)] = _usage.get((user_id, day), 0) + 1
-    return _usage[(user_id, day)] > settings.AI_DAILY_LIMIT
+    used = await ai_repo.bump_usage(db, user_id, datetime.now(UTC).date())
+    await db.commit()
+    return used > settings.AI_DAILY_LIMIT
 
 
 async def index_pending(

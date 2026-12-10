@@ -71,14 +71,15 @@ async def test_history_cannot_smuggle_a_system_message(
 # --- Reading ------------------------------------------------------------------------------
 
 
-async def test_reads_notes_with_a_tool_then_answers(
+async def test_reads_notes_with_a_tool_then_answers_with_citations(
     auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor, fake_ai: FakeAIProvider
 ) -> None:
     await opt_in(auth_client, alice, session)
-    await note(auth_client, session, alice, "<p>A mutex protects shared state.</p>")
+    video = await note(auth_client, session, alice, "<p>A mutex protects shared state.</p>")
     fake_ai.script = [call("search_notes", query="mutex shared state"), say("It protects state.")]
     body = (await chat(auth_client, alice, "what did I note about mutexes?")).json()
-    assert body == {"reply": "It protects state.", "proposals": []}
+    assert body["reply"] == "It protects state." and body["proposals"] == []
+    assert [s["video_id"] for s in body["sources"]] == [str(video.id)]
     assert "A mutex protects shared state." in tool_results(fake_ai)[0]
 
 
@@ -109,13 +110,15 @@ async def test_other_users_data_is_invisible_to_tools(
     assert tool_results(fake_ai) == ["[]"]
 
 
-async def test_find_videos_uses_the_youtube_adapter(
+async def test_find_videos_falls_back_to_youtube_when_the_library_has_nothing(
     auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor, fake_ai: FakeAIProvider
 ) -> None:
     await opt_in(auth_client, alice, session)
-    fake_ai.script = [call("find_videos", query="sorting"), say("found one")]
+    fake_ai.script = [call("find_videos", topic="sorting"), say("found one")]
     await chat(auth_client, alice)
-    assert SORTING in tool_results(fake_ai)[0]
+    [pick] = json.loads(tool_results(fake_ai)[0])
+    assert pick["youtube_video_id"] == SORTING and pick["source"] == "youtube"
+    assert pick["why"].startswith("New from YouTube")
 
 
 # --- Robustness ---------------------------------------------------------------------------
@@ -146,7 +149,7 @@ async def test_the_loop_stops_at_the_step_cap(
     auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor, fake_ai: FakeAIProvider
 ) -> None:
     await opt_in(auth_client, alice, session)
-    fake_ai.script = [call("get_goal_progress") for _ in range(MAX_STEPS + 3)]
+    fake_ai.script = [call("get_dashboard") for _ in range(MAX_STEPS + 3)]
     body = (await chat(auth_client, alice)).json()
     assert len(fake_ai.tool_requests) == MAX_STEPS
     assert "couldn't finish" in body["reply"]
@@ -234,36 +237,71 @@ async def test_nobody_can_confirm_someone_elses_proposal(
     assert await count(session, LearningGoal, alice) == 0
 
 
-async def test_a_learning_path_is_created_with_its_videos_on_confirm(
+ROADMAP = {
+    "title": "Sorting basics",
+    "topics": [
+        {
+            "title": "Sorting algorithms",
+            "why": "The core of the goal.",
+            "minutes": 45,
+            "done_when": "You can explain quicksort.",
+            "search_query": "sorting",
+        },
+        {"title": "  ", "why": "", "minutes": 1, "done_when": "", "search_query": ""},
+    ],
+}
+
+
+async def test_a_goal_becomes_a_roadmap_path_only_after_confirmation(
     auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor, fake_ai: FakeAIProvider
 ) -> None:
     await opt_in(auth_client, alice, session)
+    fake_ai.payload = ROADMAP
+    fake_ai.script = [call("create_learning_path", goal="learn sorting"), say("Here's a plan.")]
+    [proposal] = (await chat(auth_client, alice)).json()["proposals"]
+    assert proposal["status"] == "pending"
+    assert proposal["summary"] == "Create the learning path “Sorting basics”: 1 topics, 1 videos"
+    assert proposal["reason"] == "You asked for a path to: learn sorting"
+    assert await count(session, LearningPath, alice) == 0
+
+    assert (await confirm(auth_client, alice, proposal["id"])).json()["status"] == "confirmed"
+    [path] = (await auth_client.get("/api/v1/learning-paths", headers=alice.h)).json()["items"]
+    assert (path["title"], path["total_videos"]) == ("Sorting basics", 1)
+    [topic] = path["roadmap"]
+    assert topic["minutes"] == 45 and topic["youtube_video_id"] == SORTING
+    memories = (await auth_client.get(f"{AI}/memories", headers=alice.h)).json()
+    assert [(m["kind"], m["text"]) for m in memories] == [("goal", "Goal: learn sorting")]
+
+
+async def test_adding_videos_checks_the_path_and_the_videos(
+    auth_client: httpx.AsyncClient,
+    session: AsyncSession,
+    alice: Actor,
+    bob: Actor,
+    fake_ai: FakeAIProvider,
+) -> None:
+    from tests.api.helpers import create
+
+    await opt_in(auth_client, alice, session)
+    await opt_in(auth_client, bob, session)
+    mine = await create(auth_client, alice, "Algorithms")
+    theirs = await create(auth_client, bob, "Bob's")
     fake_ai.script = [
-        call("find_videos", query="sorting"),
-        call("propose_learning_path", title="Sorting", youtube_video_ids=[SORTING]),
-        say("Here's a path."),
+        call("add_videos_to_path", path_id=theirs["id"], youtube_video_ids=[SORTING]),
+        call("add_videos_to_path", path_id=mine["id"], youtube_video_ids=["privateVid1"]),
+        call("add_videos_to_path", path_id=mine["id"], youtube_video_ids=[SORTING]),
+        say("ok"),
     ]
     [proposal] = (await chat(auth_client, alice)).json()["proposals"]
-    assert "Sorting Algorithms" in proposal["summary"]
-    assert await count(session, LearningPath, alice) == 0
+    first, second, _ = tool_results(fake_ai)
+    assert "doesn't exist" in first and "None of those videos" in second
+    assert proposal["summary"] == "Add 1 video(s) to “Algorithms”: “Sorting Algorithms”"
     assert (await confirm(auth_client, alice, proposal["id"])).json()["status"] == "confirmed"
-    paths = (await auth_client.get("/api/v1/learning-paths", headers=alice.h)).json()["items"]
-    assert [(p["title"], p["total_videos"]) for p in paths] == [("Sorting", 1)]
+    detail = await auth_client.get(f"/api/v1/learning-paths/{mine['id']}", headers=alice.h)
+    assert detail.json()["total_videos"] == 1
 
 
-async def test_a_path_of_unavailable_videos_is_not_proposed(
-    auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor, fake_ai: FakeAIProvider
-) -> None:
-    await opt_in(auth_client, alice, session)
-    fake_ai.script = [
-        call("propose_learning_path", title="Ghosts", youtube_video_ids=["privateVid1"]),
-        say("sorry"),
-    ]
-    assert (await chat(auth_client, alice)).json()["proposals"] == []
-    assert "Could not propose" in tool_results(fake_ai)[0]
-
-
-async def test_revision_proposal_checks_ownership_then_flags_on_confirm(
+async def test_planning_named_videos_checks_ownership_applies_at_once_and_undoes(
     auth_client: httpx.AsyncClient,
     session: AsyncSession,
     alice: Actor,
@@ -275,14 +313,24 @@ async def test_revision_proposal_checks_ownership_then_flags_on_confirm(
     mine = await note(auth_client, session, alice, "<p>Quicksort picks a pivot.</p>")
     theirs = await note(auth_client, session, bob, "<p>Heaps use trees.</p>")
 
-    fake_ai.script = [call("propose_revision", video_id=str(theirs.id)), say("no")]
+    fake_ai.script = [call("plan_revision", video_ids=[str(theirs.id)]), say("no")]
     assert (await chat(auth_client, alice)).json()["proposals"] == []
+    assert "isn't in your library" in tool_results(fake_ai)[0]
 
-    fake_ai.script = [call("propose_revision", video_id=str(mine.id), due_in_days=3), say("ok")]
-    [proposal] = (await chat(auth_client, alice)).json()["proposals"]
-    assert (await confirm(auth_client, alice, proposal["id"])).json()["status"] == "confirmed"
+    fake_ai.script = [call("plan_revision", video_ids=[str(mine.id)]), say("Queued.")]
+    [action] = (await chat(auth_client, alice)).json()["proposals"]
+    assert (action["status"], action["undoable"]) == ("applied", True)
     queue = (await auth_client.get("/api/v1/revisions", headers=alice.h)).json()
     assert [i["video_id"] for i in queue["items"]] == [str(mine.id)]
+
+    undone = await auth_client.post(f"{AI}/actions/{action['id']}/undo", headers=alice.h)
+    assert undone.json()["status"] == "undone"
+    assert (await auth_client.get("/api/v1/revisions", headers=alice.h)).json()["items"] == []
+    again = await auth_client.post(f"{AI}/actions/{action['id']}/undo", headers=alice.h)
+    assert again.status_code == 409
+    assert (
+        await auth_client.post(f"{AI}/actions/{action['id']}/undo", headers=bob.h)
+    ).status_code == 404
 
 
 async def test_a_confirmation_that_cannot_run_is_recorded_as_failed(
@@ -306,36 +354,35 @@ async def test_a_confirmation_that_cannot_run_is_recorded_as_failed(
 # --- Memory -------------------------------------------------------------------------------
 
 
-async def test_memories_are_saved_on_confirm_used_later_and_deletable(
+async def test_memories_apply_at_once_are_used_later_and_can_be_undone(
     auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor, fake_ai: FakeAIProvider
 ) -> None:
     await opt_in(auth_client, alice, session)
-    fake_ai.script = [call("remember", fact="Prefers 20 minute sessions"), say("ok")]
-    [proposal] = (await chat(auth_client, alice)).json()["proposals"]
-    assert await count(session, AiMemory, alice) == 0
-    await confirm(auth_client, alice, proposal["id"])
+    fake_ai.script = [call("remember", fact="Prefers 20 minute sessions", kind="pace"), say("ok")]
+    [action] = (await chat(auth_client, alice)).json()["proposals"]
+    assert action["status"] == "applied"
     [memory] = (await auth_client.get(f"{AI}/memories", headers=alice.h)).json()
-    assert memory["text"] == "Prefers 20 minute sessions"
+    assert (memory["kind"], memory["text"]) == ("pace", "Prefers 20 minute sessions")
 
     fake_ai.script = [say("hello")]
     await chat(auth_client, alice)
-    assert "Prefers 20 minute sessions" in fake_ai.tool_requests[-1][0]["content"]
+    assert "[pace] Prefers 20 minute sessions" in fake_ai.tool_requests[-1][0]["content"]
 
-    gone = await auth_client.delete(f"{AI}/memories/{memory['id']}", headers=alice.h)
-    assert gone.status_code == 204
+    await auth_client.post(f"{AI}/actions/{action['id']}/undo", headers=alice.h)
     assert (await auth_client.get(f"{AI}/memories", headers=alice.h)).json() == []
 
 
 async def test_opting_out_erases_memories_and_history(
     auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor, fake_ai: FakeAIProvider
 ) -> None:
+    from app.models import AiConversation
+
     await opt_in(auth_client, alice, session)
     fake_ai.script = [call("remember", fact="Likes mornings"), say("ok")]
-    [proposal] = (await chat(auth_client, alice)).json()["proposals"]
-    await confirm(auth_client, alice, proposal["id"])
+    await chat(auth_client, alice)
     await auth_client.put(f"{AI}/consent", json={"opted_in": False}, headers=alice.h)
-    assert await count(session, AiMemory, alice) == 0
-    assert await count(session, AiAction, alice) == 0
+    for model in (AiMemory, AiAction, AiConversation):
+        assert await count(session, model, alice) == 0
 
 
 # --- Weekly review and revision coach ------------------------------------------------------
@@ -392,15 +439,17 @@ async def test_revision_coach_quizzes_the_most_urgent_note(
     assert coach["video_id"] == str(video.id) and len(coach["questions"]) == 1
 
 
-async def test_a_failed_path_leaves_no_half_made_path(
+async def test_a_failed_confirmation_leaves_nothing_half_made(
     auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor, fake_ai: FakeAIProvider
 ) -> None:
     from app.api.deps import _fake_youtube_client
     from app.integrations.youtube.errors import YouTubeUpstreamError
+    from tests.api.helpers import create
 
     await opt_in(auth_client, alice, session)
+    path = await create(auth_client, alice, "Algorithms")
     fake_ai.script = [
-        call("propose_learning_path", title="Sorting", youtube_video_ids=[SORTING]),
+        call("add_videos_to_path", path_id=path["id"], youtube_video_ids=[SORTING]),
         say("ok"),
     ]
     [proposal] = (await chat(auth_client, alice)).json()["proposals"]
@@ -411,5 +460,5 @@ async def test_a_failed_path_leaves_no_half_made_path(
     finally:
         youtube.fail_with = None
     assert done["status"] == "failed"
-    assert await count(session, LearningPath, alice) == 0
-    assert (await auth_client.get(f"{AI}/actions", headers=alice.h)).json()[0]["status"] == "failed"
+    detail = await auth_client.get(f"/api/v1/learning-paths/{path['id']}", headers=alice.h)
+    assert detail.json()["total_videos"] == 0

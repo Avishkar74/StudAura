@@ -103,7 +103,15 @@ export function mockApi(routes: Record<string, Handler>) {
     if (reply.delay) await new Promise((resolve) => setTimeout(resolve, reply.delay))
     if (reply.fail) throw new TypeError('network down')
     const status = reply.status ?? 200
-    return { ok: status < 400, status, statusText: '', json: async () => reply.body ?? {} }
+    return {
+      ok: status < 400,
+      status,
+      statusText: '',
+      json: async () => reply.body ?? {},
+      // Streamed endpoints (server-sent events) read the body as text.
+      text: async () =>
+        typeof reply.body === 'string' ? reply.body : JSON.stringify(reply.body ?? {}),
+    }
   })
   vi.stubGlobal('fetch', fn)
   return { fn, calls }

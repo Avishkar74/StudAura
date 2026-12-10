@@ -20,6 +20,17 @@ export interface LearningPath {
   needs_revision_videos: number
   completion_pct: number
   last_activity_at: string | null
+  /** Topic roadmap written by the learning agent, when the path came from a goal. */
+  roadmap?: RoadmapTopic[] | null
+}
+
+export interface RoadmapTopic {
+  title: string
+  why: string
+  minutes: number
+  done_when: string
+  youtube_video_id: string | null
+  video_title: string | null
 }
 
 export type PathSort = 'recent' | 'name' | 'progress' | 'target_date'

@@ -19,7 +19,6 @@ from app.core.settings import settings
 from app.db import get_db
 from app.integrations.ai.fake import FakeAIProvider
 from app.main import app
-from app.services import ai as ai_service
 from tests.api.helpers import Actor, TokenFactory
 
 SUPABASE_URL = "https://proj.supabase.co"
@@ -147,6 +146,5 @@ def fake_ai(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeAIProvider]:
     fake = _fake_ai_provider()
     fake.payload, fake.fail, fake.parse_calls = None, False, []
     fake.script, fake.tool_requests = [], []
-    ai_service._usage.clear()
     yield fake
     fake.payload, fake.fail, fake.script = None, False, []

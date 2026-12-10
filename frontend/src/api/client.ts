@@ -46,6 +46,31 @@ function send(path: string, init: RequestInit | undefined, token: string | null)
   return fetch(`${API_BASE_URL}${path}`, { ...init, headers })
 }
 
+/** Like `apiFetch`, but hands back the raw response (for streamed bodies). Errors still throw. */
+export async function apiRaw(path: string, init?: RequestInit): Promise<Response> {
+  let token = hooks ? await hooks.getToken() : null
+  let res = await send(path, init, token)
+  if (res.status === 401 && hooks) {
+    token = await hooks.refreshToken()
+    if (token) res = await send(path, init, token)
+    if (!token || res.status === 401) hooks.onUnauthorized()
+  }
+  if (!res.ok) await throwApiError(res)
+  return res
+}
+
+async function throwApiError(res: Response): Promise<never> {
+  const body = (await res.json().catch(() => null)) as {
+    error?: { code?: string; message?: string; details?: unknown[] }
+  } | null
+  throw new ApiError(
+    res.status,
+    body?.error?.code ?? 'HTTP_ERROR',
+    body?.error?.message ?? res.statusText,
+    body?.error?.details ?? [],
+  )
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   let token = hooks ? await hooks.getToken() : null
   let res = await send(path, init, token)
@@ -57,17 +82,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     if (!token || res.status === 401) hooks.onUnauthorized()
   }
 
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as {
-      error?: { code?: string; message?: string; details?: unknown[] }
-    } | null
-    throw new ApiError(
-      res.status,
-      body?.error?.code ?? 'HTTP_ERROR',
-      body?.error?.message ?? res.statusText,
-      body?.error?.details ?? [],
-    )
-  }
+  if (!res.ok) await throwApiError(res)
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
 }

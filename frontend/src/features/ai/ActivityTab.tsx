@@ -1,19 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { deleteMemory, listActions, listMemories } from '@/api/ai'
-import { formatRelative } from '@/lib/time'
+import { deleteMemory, listMemories, type AiMemory } from '@/api/ai'
+import { AgentActivity } from './AgentActivity'
 import { errorText } from './errors'
 
-const STATUS: Record<string, string> = {
-  pending: 'Waiting for you',
-  confirmed: 'Done',
-  rejected: 'Dismissed',
-  failed: 'Could not be done',
+const KIND_LABEL: Record<AiMemory['kind'], string> = {
+  goal: 'Goal',
+  weak_topic: 'Weak topic',
+  session: 'Session',
+  pace: 'Pace',
+  preference: 'Preference',
 }
 
-/** Everything the assistant suggested, and everything it remembers: both visible and removable. */
+/** Everything the agent did, and everything it remembers: both visible and removable. */
 export function ActivityTab() {
   const qc = useQueryClient()
-  const actions = useQuery({ queryKey: ['ai', 'actions'], queryFn: listActions })
   const memories = useQuery({ queryKey: ['ai', 'memories'], queryFn: listMemories })
   const forget = useMutation({
     mutationFn: deleteMemory,
@@ -26,13 +26,18 @@ export function ActivityTab() {
         <h2 className="text-lg font-semibold">What I remember about you</h2>
         {memories.data?.length === 0 && (
           <p className="mt-2 text-sm text-text-secondary">
-            Nothing yet. Ask the assistant to remember something, and you confirm it first.
+            Nothing yet. Goals, your pace, weak topics from quizzes and past sessions show up here.
           </p>
         )}
         <ul className="mt-2 flex flex-col gap-2">
           {memories.data?.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3">
-              <span>{m.text}</span>
+              <span>
+                <span className="mr-2 text-xs font-semibold text-text-muted">
+                  {KIND_LABEL[m.kind]}
+                </span>
+                {m.text}
+              </span>
               <button
                 type="button"
                 className="shrink-0 text-sm underline"
@@ -53,21 +58,8 @@ export function ActivityTab() {
       </section>
 
       <section className="card p-5">
-        <h2 className="text-lg font-semibold">Suggestions and what happened</h2>
-        {actions.data?.length === 0 && (
-          <p className="mt-2 text-sm text-text-secondary">No suggestions yet.</p>
-        )}
-        <ul className="list-divided mt-2">
-          {actions.data?.map((a) => (
-            <li key={a.id} className="py-3">
-              <p>{a.summary}</p>
-              <p className="text-sm text-text-secondary">
-                {STATUS[a.status] ?? a.status}
-                {a.result ? ` · ${a.result}` : ''} · {formatRelative(a.created_at)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <h2 className="mb-3 text-lg font-semibold">Agent activity</h2>
+        <AgentActivity empty="No suggestions or changes yet." />
       </section>
     </div>
   )

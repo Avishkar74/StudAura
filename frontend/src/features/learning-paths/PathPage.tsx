@@ -149,6 +149,31 @@ export function PathPage() {
             <dd className="font-medium text-text-primary">{p.needs_revision_videos}</dd>
           </div>
         </dl>
+        {p.roadmap && p.roadmap.length > 0 && (
+          <details className="card p-4" open>
+            <summary className="cursor-pointer font-semibold">
+              Roadmap · {p.roadmap.length} topics ·{' '}
+              {Math.round(p.roadmap.reduce((n, t) => n + t.minutes, 0) / 6) / 10} h
+            </summary>
+            <ol className="mt-3 flex list-decimal flex-col gap-3 pl-5">
+              {p.roadmap.map((topic, i) => (
+                <li key={i}>
+                  <p className="font-medium">
+                    {topic.title}{' '}
+                    <span className="text-sm font-normal text-text-muted">
+                      · about {topic.minutes} min
+                    </span>
+                  </p>
+                  <p className="text-sm text-text-secondary">{topic.why}</p>
+                  <p className="text-sm text-text-secondary">Done when: {topic.done_when}</p>
+                  {topic.video_title && (
+                    <p className="text-sm text-text-muted">Video: {topic.video_title}</p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
         <div className="flex flex-wrap gap-2">
           {target && (
             <Link

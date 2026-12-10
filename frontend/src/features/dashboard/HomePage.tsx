@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useShell } from '@/app/shell/shellContext'
 import { Button } from '@/components/Button'
 import type { LearningItem } from '@/api/types'
+import { DashboardAgentActivity } from '@/features/ai/AgentActivity'
 import { useMe } from '@/features/auth/queries'
 import { GoalPanel } from '@/features/goals/GoalPanel'
 import { useGoal } from '@/features/goals/queries'
@@ -303,6 +304,8 @@ export function HomePage() {
               />
             </Panel>
           </div>
+
+          <DashboardAgentActivity />
 
           <section aria-labelledby="paths-heading">
             <div className="mb-3 flex items-center justify-between">

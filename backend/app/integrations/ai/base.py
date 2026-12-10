@@ -1,5 +1,6 @@
 """Provider-neutral AI interfaces. Routers and services depend on these, never on an SDK."""
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Protocol, TypeVar
 
@@ -36,6 +37,12 @@ class LLMClient(Protocol):
         self, messages: list[Message], tools: list[dict[str, Any]]
     ) -> AssistantTurn:
         """One model turn that may ask to call tools (OpenAI function-calling format)."""
+        ...
+
+    def stream_tools(
+        self, messages: list[Message], tools: list[dict[str, Any]]
+    ) -> AsyncIterator["str | AssistantTurn"]:
+        """Like `chat_tools`, streamed: text deltas as they arrive, then the whole turn last."""
         ...
 
     async def parse(self, messages: list[Message], schema: type[T]) -> T:

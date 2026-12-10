@@ -22,6 +22,12 @@ EXPECTED_TABLES = {
     "note_chunks",
     "ai_actions",
     "ai_memories",
+    "ai_usage",
+    "ai_conversations",
+    "ai_messages",
+    "ai_weekly_reviews",
+    "quiz_attempts",
+    "video_embeddings",
 }
 
 

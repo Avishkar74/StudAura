@@ -1,6 +1,7 @@
 """One adapter for every OpenAI-compatible endpoint (OpenAI, Gemini, Ollama) via the openai SDK."""
 
 import math
+from collections.abc import AsyncIterator
 from typing import Any, cast
 
 from openai import APIError, AsyncOpenAI
@@ -61,6 +62,45 @@ class OpenAICompatibleProvider:
             if c.type == "function"
         ]
         return AssistantTurn(content=message.content, tool_calls=calls)
+
+    async def stream_tools(
+        self, messages: list[Message], tools: list[dict[str, Any]]
+    ) -> AsyncIterator[str | AssistantTurn]:
+        content: list[str] = []
+        calls: dict[int, dict[str, str]] = {}
+        try:
+            stream = await self._client.chat.completions.create(
+                model=self._chat_model,
+                messages=cast(Any, messages),
+                tools=cast(Any, tools),
+                tool_choice="auto",
+                temperature=0.2,
+                stream=True,
+            )
+            async for chunk in stream:
+                if not chunk.choices:
+                    continue
+                delta = chunk.choices[0].delta
+                if delta.content:
+                    content.append(delta.content)
+                    yield delta.content
+                for tc in delta.tool_calls or []:
+                    # Tool calls arrive in pieces keyed by index: id and name first, then arguments.
+                    slot = calls.setdefault(tc.index, {"id": "", "name": "", "arguments": ""})
+                    slot["id"] = tc.id or slot["id"]
+                    if tc.function is not None:
+                        slot["name"] += tc.function.name or ""
+                        slot["arguments"] += tc.function.arguments or ""
+        except APIError as exc:
+            raise AIError(f"chat call failed ({type(exc).__name__})") from None
+        yield AssistantTurn(
+            content="".join(content) or None,
+            tool_calls=[
+                ToolCall(id=s["id"] or f"call_{i}", name=s["name"], arguments=s["arguments"])
+                for i, s in sorted(calls.items())
+                if s["name"]
+            ],
+        )
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         try:

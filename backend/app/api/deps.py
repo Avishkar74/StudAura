@@ -139,10 +139,13 @@ async def require_ai_consent(db: DbSession, user: CurrentUser) -> User:
     return user
 
 
-async def require_ai(user: Annotated[User, Depends(require_ai_consent)]) -> User:
+DAILY_LIMIT_ERROR = ("AI_DAILY_LIMIT", "You've reached today's AI limit. Try tomorrow.")
+
+
+async def require_ai(db: DbSession, user: Annotated[User, Depends(require_ai_consent)]) -> User:
     """Gate for endpoints that call a model: consent plus today's per-user cap."""
-    if ai_service.over_daily_limit(user.id):
-        raise ApiError(429, "AI_DAILY_LIMIT", "You've reached today's AI limit. Try tomorrow.")
+    if await ai_service.over_daily_limit(db, user.id):
+        raise ApiError(429, *DAILY_LIMIT_ERROR)
     return user
 
 

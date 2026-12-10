@@ -168,7 +168,8 @@ async def test_sort_by_progress_and_recent_activity(
     low = await create(auth_client, alice, "low")
     high = await create(auth_client, alice, "high")
     idle = await create(auth_client, alice, "idle")
-    now = datetime.now(UTC)
+    # Ahead of the database's "now" even when the DB clock runs slightly ahead of this host's.
+    now = datetime.now(UTC) + timedelta(seconds=5)
 
     v1 = await add_video(session, low["id"], 1)
     v2 = await add_video(session, low["id"], 2)

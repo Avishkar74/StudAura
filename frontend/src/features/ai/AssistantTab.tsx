@@ -1,81 +1,134 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { chatAgent, confirmAction, rejectAction, type AiAction, type ChatTurn } from '@/api/ai'
+import { Link } from 'react-router-dom'
+import {
+  deleteConversation,
+  getConversation,
+  listConversations,
+  streamAgent,
+  type AgentReply,
+  type AiAction,
+  type RevisionQuiz,
+} from '@/api/ai'
 import { Button } from '@/components/Button'
 import { browserTimezone } from '@/features/goals/queries'
+import { ActionCard } from './ActionCard'
 import { errorText } from './errors'
+import { RevisionQuizModal } from './RevisionQuizModal'
 
-interface Entry extends ChatTurn {
-  proposals?: AiAction[]
+interface Entry {
+  role: 'user' | 'assistant'
+  content: string
+  extra?: Pick<AgentReply, 'proposals' | 'sources' | 'quiz'> | null
 }
 
-const STATUS_LABEL: Record<AiAction['status'], string> = {
-  pending: 'Waiting for you',
-  confirmed: 'Done',
-  rejected: 'Dismissed',
-  failed: 'Could not be done',
+const TOOL_LABEL: Record<string, string> = {
+  search_notes: 'Searching your notes',
+  get_dashboard: 'Reading your dashboard',
+  get_revision_queue: 'Checking your revision queue',
+  find_videos: 'Finding videos',
+  create_learning_path: 'Designing a learning path',
+  add_videos_to_path: 'Preparing videos for your path',
+  propose_daily_goal: 'Preparing a goal',
+  plan_revision: 'Planning your revision',
+  remember: 'Remembering',
+  take_revision: 'Writing a quiz from your notes',
 }
 
-/** One suggestion the assistant made. Nothing happens until the student presses Confirm. */
-export function ProposalCard({
-  action,
-  onChange,
-}: {
-  action: AiAction
-  onChange: (a: AiAction) => void
-}) {
-  const qc = useQueryClient()
-  const confirm = useMutation({
-    mutationFn: () => confirmAction(action.id),
-    onSuccess: (a) => {
-      onChange(a)
-      // What the action changed (paths, goal, revision queue, memories) must show up everywhere.
-      void qc.invalidateQueries()
-    },
-  })
-  const reject = useMutation({ mutationFn: () => rejectAction(action.id), onSuccess: onChange })
-  const busy = confirm.isPending || reject.isPending
+function Reply({ entry, onAction }: { entry: Entry; onAction: (a: AiAction) => void }) {
+  const [quiz, setQuiz] = useState<RevisionQuiz | null>(null)
+  const extra = entry.extra
   return (
-    <div className="rounded-lg border border-border bg-surface-2 p-3">
-      <p className="text-sm font-medium">{action.summary}</p>
-      {action.status === 'pending' ? (
-        <div className="mt-2 flex gap-2">
-          <Button disabled={busy} onClick={() => confirm.mutate()}>
-            Confirm
-          </Button>
-          <Button variant="secondary" disabled={busy} onClick={() => reject.mutate()}>
-            Dismiss
-          </Button>
+    <>
+      <p className="mt-1 whitespace-pre-wrap">{entry.content}</p>
+      {extra && extra.sources.length > 0 && (
+        <div className="mt-2 text-sm text-text-secondary">
+          <p className="text-xs font-semibold text-text-muted">From your notes</p>
+          <ul className="mt-1 flex flex-wrap gap-2">
+            {extra.sources.map((s) => (
+              <li key={s.video_id}>
+                <Link
+                  to={`/learn/saved/${s.video_id}`}
+                  title={s.snippet}
+                  className="rounded-md border border-border px-2 py-0.5 underline-offset-2 hover:underline"
+                >
+                  {s.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
-      ) : (
-        <p className="mt-1 text-sm text-text-secondary">
-          {STATUS_LABEL[action.status]}
-          {action.result ? ` · ${action.result}` : ''}
-        </p>
       )}
-      {(confirm.isError || reject.isError) && (
-        <p role="alert" className="mt-1 text-sm text-warning">
-          {errorText(confirm.error ?? reject.error)}
-        </p>
+      {extra?.quiz && (
+        <Button className="mt-3" onClick={() => setQuiz(extra.quiz)}>
+          Take the quiz: {extra.quiz.topic}
+        </Button>
       )}
-    </div>
+      {extra && extra.proposals.length > 0 && (
+        <div className="mt-3 flex flex-col gap-2">
+          {extra.proposals.map((p) => (
+            <ActionCard key={p.id} action={p} onChange={onAction} />
+          ))}
+        </div>
+      )}
+      {quiz && <RevisionQuizModal quiz={quiz} onClose={() => setQuiz(null)} />}
+    </>
   )
 }
 
-/** Chat with a study assistant that can look things up and propose changes. */
+/** Chat with the learning agent: it reads your learning, plans, quizzes and proposes changes. */
 export function AssistantTab() {
+  const qc = useQueryClient()
+  const [conversationId, setConversationId] = useState<string | null>(null)
   const [entries, setEntries] = useState<Entry[]>([])
+  const [streaming, setStreaming] = useState('')
+  const [activity, setActivity] = useState<string | null>(null)
   const [text, setText] = useState('')
+  const conversations = useQuery({ queryKey: ['ai', 'conversations'], queryFn: listConversations })
+
   const send = useMutation({
     mutationFn: (message: string) =>
-      chatAgent(
-        message,
-        entries.map(({ role, content }) => ({ role, content })).slice(-10),
-        browserTimezone(),
+      streamAgent(
+        { message, timezone: browserTimezone(), conversation_id: conversationId },
+        (event) => {
+          if (event.type === 'conversation') setConversationId(event.id)
+          if (event.type === 'tool') {
+            setActivity(TOOL_LABEL[event.name] ?? 'Working')
+            setStreaming('') // text before a tool call is only a preamble
+          }
+          if (event.type === 'delta') setStreaming((s) => s + event.text)
+        },
       ),
-    onSuccess: (r) =>
-      setEntries((e) => [...e, { role: 'assistant', content: r.reply, proposals: r.proposals }]),
+    onSuccess: (r) => {
+      setEntries((e) => [...e, { role: 'assistant', content: r.reply, extra: r }])
+      void qc.invalidateQueries({ queryKey: ['ai'] })
+    },
+    onSettled: () => {
+      setStreaming('')
+      setActivity(null)
+    },
   })
+
+  const open = useMutation({
+    mutationFn: getConversation,
+    onSuccess: (messages, id) => {
+      setConversationId(id)
+      setEntries(messages.map((m) => ({ role: m.role, content: m.content, extra: m.extra })))
+    },
+  })
+
+  const remove = useMutation({
+    mutationFn: deleteConversation,
+    onSuccess: (_, id) => {
+      if (id === conversationId) startNew()
+      void qc.invalidateQueries({ queryKey: ['ai', 'conversations'] })
+    },
+  })
+
+  function startNew() {
+    setConversationId(null)
+    setEntries([])
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -89,65 +142,110 @@ export function AssistantTab() {
   const update = (entryIndex: number, updated: AiAction) =>
     setEntries((list) =>
       list.map((entry, i) =>
-        i === entryIndex
+        i === entryIndex && entry.extra
           ? {
               ...entry,
-              proposals: entry.proposals?.map((p) => (p.id === updated.id ? updated : p)),
+              extra: {
+                ...entry.extra,
+                proposals: entry.extra.proposals.map((p) => (p.id === updated.id ? updated : p)),
+              },
             }
           : entry,
       ),
     )
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-text-secondary">
-        Ask me to look up your notes, check your revision queue or goal, find videos, or plan. I
-        only suggest changes. You decide what happens.
-      </p>
-      <ul aria-live="polite" className="flex flex-col gap-3">
-        {entries.map((entry, i) => (
-          <li
-            key={i}
-            className={`rounded-xl border border-border p-3 ${
-              entry.role === 'user' ? 'bg-surface-2' : 'bg-surface-1'
-            }`}
-          >
-            <p className="text-xs font-semibold text-text-muted">
-              {entry.role === 'user' ? 'You' : 'Assistant'}
-            </p>
-            <p className="mt-1 whitespace-pre-wrap">{entry.content}</p>
-            {entry.proposals && entry.proposals.length > 0 && (
-              <div className="mt-3 flex flex-col gap-2">
-                {entry.proposals.map((p) => (
-                  <ProposalCard key={p.id} action={p} onChange={(a) => update(i, a)} />
-                ))}
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-      {send.isPending && <p role="status">Thinking…</p>}
-      {send.isError && (
-        <p role="alert" className="text-warning">
-          {errorText(send.error)}
-        </p>
-      )}
-      <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
-        <label htmlFor="assistant-input" className="sr-only">
-          Message the assistant
-        </label>
-        <input
-          id="assistant-input"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={1000}
-          placeholder="Make me a path for sorting algorithms"
-          className="min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-text-primary placeholder:text-text-muted"
-        />
-        <Button type="submit" disabled={send.isPending || !text.trim()}>
-          Send
+    <div className="flex flex-col gap-4 lg:flex-row">
+      <aside className="flex flex-col gap-2 lg:w-56 lg:shrink-0" aria-label="Your chats">
+        <Button variant="secondary" onClick={startNew} disabled={send.isPending}>
+          New chat
         </Button>
-      </form>
+        <ul className="flex flex-col gap-1">
+          {conversations.data?.map((c) => (
+            <li key={c.id} className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => open.mutate(c.id)}
+                disabled={send.isPending}
+                aria-current={c.id === conversationId ? 'true' : undefined}
+                className={`min-w-0 flex-1 truncate rounded-md px-2 py-1 text-left text-sm hover:bg-surface-2 ${
+                  c.id === conversationId ? 'bg-surface-2 font-medium' : 'text-text-secondary'
+                }`}
+              >
+                {c.title}
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete chat: ${c.title}`}
+                className="px-1 text-sm text-text-muted hover:text-text-primary"
+                onClick={() => remove.mutate(c.id)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <p className="text-sm text-text-secondary">
+          Tell me a goal and I'll design a path, find videos (your library first), plan today's
+          revision, or quiz you from your notes. Big changes wait for your Confirm; small ones you
+          can undo.
+        </p>
+        <ul aria-live="polite" className="flex flex-col gap-3">
+          {entries.map((entry, i) => (
+            <li
+              key={i}
+              className={`rounded-xl border border-border p-3 ${
+                entry.role === 'user' ? 'bg-surface-2' : 'bg-surface-1'
+              }`}
+            >
+              <p className="text-xs font-semibold text-text-muted">
+                {entry.role === 'user' ? 'You' : 'Agent'}
+              </p>
+              {entry.role === 'user' ? (
+                <p className="mt-1 whitespace-pre-wrap">{entry.content}</p>
+              ) : (
+                <Reply entry={entry} onAction={(a) => update(i, a)} />
+              )}
+            </li>
+          ))}
+          {send.isPending && (
+            <li className="rounded-xl border border-border bg-surface-1 p-3">
+              <p className="text-xs font-semibold text-text-muted">Agent</p>
+              {streaming ? (
+                <p className="mt-1 whitespace-pre-wrap">{streaming}</p>
+              ) : (
+                <p role="status" className="mt-1 text-text-secondary">
+                  {activity ?? 'Thinking'}…
+                </p>
+              )}
+            </li>
+          )}
+        </ul>
+        {(send.isError || open.isError) && (
+          <p role="alert" className="text-warning">
+            {errorText(send.error ?? open.error)}
+          </p>
+        )}
+        <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
+          <label htmlFor="assistant-input" className="sr-only">
+            Message the agent
+          </label>
+          <input
+            id="assistant-input"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={1000}
+            placeholder="I want to learn system design for interviews"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-text-primary placeholder:text-text-muted"
+          />
+          <Button type="submit" disabled={send.isPending || !text.trim()}>
+            Send
+          </Button>
+        </form>
+      </div>
     </div>
   )
 }

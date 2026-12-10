@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -118,3 +118,14 @@ async def list_active(
         )
     ).all()
     return [(item, video) for item, video in rows], int(total)
+
+
+async def remove_active(db: AsyncSession, user_id: uuid.UUID, video_id: uuid.UUID) -> None:
+    """Take a video out of the queue without recording a revision (undoing an agent plan)."""
+    await db.execute(
+        delete(RevisionItem).where(
+            RevisionItem.user_id == user_id,
+            RevisionItem.video_id == video_id,
+            RevisionItem.active.is_(True),
+        )
+    )

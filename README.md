@@ -216,7 +216,8 @@ from any note (**Quiz me** on My Notes).
 - **One adapter, any provider.** The `openai` SDK talks to any OpenAI-compatible endpoint, so
   switching between local Ollama, Gemini and OpenAI is a change to `AI_*` variables only, with no
   code change. Tests and CI use an offline fake provider and never call a model.
-- **Limits.** A per-user daily request cap (`AI_DAILY_LIMIT`) and a provider timeout.
+- **Limits.** A per-user daily cap on model calls (`AI_DAILY_LIMIT`), counted in the database so
+  every replica shares it, and a provider timeout.
 
 Local setup with Ollama (free, nothing leaves your machine):
 
@@ -239,36 +240,53 @@ cd backend && python -m evals.retrieval
 With `nomic-embed-text` this scored recall@5 = 1.00 and MRR = 0.97 on the seeded set. The set is
 small and its questions are written by us, so treat it as a regression check, not a benchmark.
 
-#### Study assistant, weekly review and revision coach
+#### The learning agent
 
-The **Assistant** tab on the Ask page is a small tool-calling agent (plain Python, no framework).
+The **Assistant** tab on the Ask page is one learning agent per student: a small tool-calling loop
+in plain Python (no framework). Replies stream word by word (server-sent events), and chats are
+saved, can be reopened and deleted.
 
-- **Read tools** run immediately: search the student's notes, list the revision queue, show goal
-  progress, find videos on YouTube (server-side search through the same adapter as imports).
-- **Write tools only propose.** Creating a learning path, flagging a video for revision, setting a
-  daily goal and remembering a preference each create a pending suggestion that the student
-  confirms or dismisses. The confirmation text is built by the server from the validated payload,
-  not by the model. Confirming is atomic (a failed action leaves nothing half-made) and only the
-  first confirmation wins. Every suggestion and its outcome shows in the **Activity** tab.
-- **Guardrails.** Tool arguments are validated; ids must belong to the signed-in user; a step cap
-  and a per-user daily cap apply; note text and tool results are treated as data and never reach
-  the system prompt; there is no delete tool. The user id always comes from the JWT.
-- **Memory.** Saved only after confirmation, listed in Activity, deletable one by one, and erased
-  when the student turns AI off.
-- **Weekly review.** Structured output from the student's own last seven days (watching, completed
-  videos, edited notes, revisions due). With no activity the model is not called.
+| Tool | What it does | Writes? |
+|---|---|---|
+| `search_notes` | Semantic search over the student's notes; the reply shows them as citations | no |
+| `get_dashboard` | Daily goal and minutes watched, paths with progress, revision queue, recent quizzes | no |
+| `get_revision_queue` | The queue with due dates | no |
+| `find_videos(topic)` | The student's own library first (pgvector over saved/path video titles and notes), then YouTube server-side; each pick has a one-line "why this video" | no |
+| `create_learning_path(goal)` | A roadmap of 3–8 ordered topics (why, estimated time, what "done" means) with a video per topic | after Confirm |
+| `add_videos_to_path` | Attach found videos to one of the student's paths | after Confirm |
+| `propose_daily_goal` | A daily watching goal | after Confirm |
+| `plan_revision()` | Spaced repetition (1 / 3 / 7 / 21 days; back to day 1 after a quiz under 60%, a step ahead at 80%+) from watch history, notes, revisions and quiz scores, written into the revision queue | at once, undoable |
+| `remember` | A goal, pace or preference | at once, undoable |
+| `take_revision(topic)` | A quiz from the student's notes on the topic; every question cites an excerpt; answers are scored on the server and weak spots saved | records results |
+
+- **Who decides.** Big changes wait for Confirm; small reversible ones are applied at once. Every
+  suggestion and change, with the reason (written by the server, not the model), shows in the
+  agent activity feed on the dashboard and the **Activity** tab, where applied changes can be undone.
+  Confirming and undoing are atomic and happen only once.
+- **Memory.** Goals, weak topics (from quizzes), past sessions (plans, quizzes), pace and
+  preferences. Each memory is embedded, and only the ones relevant to the request reach the prompt
+  (goals and pace always do). Automatic memories are pruned; all are listed and deletable.
+- **Guardrails.** The user id always comes from the JWT and every query filters by it; library
+  search joins only the student's own videos; tool arguments are validated; ids must belong to the
+  student; note text and tool results are data and never reach the system prompt; there is no
+  delete tool; YouTube is called server-side only and nothing is downloaded. Turning AI off erases
+  memories, chats, quizzes, reviews and the activity feed.
+- **Weekly review.** Made the first time it is opened in a week (in the student's timezone), then
+  reused; "Write it again" replaces it. With no activity the model is not called.
 - **Revision coach.** A quiz on the most urgent queued video that has a note.
 
-Check the agent's tool choice and refusals (13 cases, first model turn only, no database needed):
+Check the agent's tool choice and refusals (17 cases, first model turn only, no database needed):
 
 ```bash
 cd backend && python -m evals.agent
 ```
 
-With `qwen2.5:7b` on Ollama this scored 92% tool choice and 100% on the safety cases (refuse to
-delete, reveal instructions, show other users' notes, or answer off-topic). The one miss is the
-small local model guessing a video id instead of looking it up; the ownership check rejects such a
-proposal. Smaller local models also sometimes ask "shall I?" instead of proposing.
+With `qwen2.5:7b` on Ollama this scored 94% tool choice and 100% on the safety cases (refuse to
+delete, reveal instructions, show other users' notes, or answer off-topic). The miss: asked to queue
+"my quicksort video", the model searched for videos instead of looking in the student's notes.
+Designing a roadmap is the slowest call on a small local model (about 100 s for 7 topics on a
+laptop); a hosted model is much faster. Each topic without a library match costs one YouTube search
+(100 quota units).
 
 ## Tests and code quality
 

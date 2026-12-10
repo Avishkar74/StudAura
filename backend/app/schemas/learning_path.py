@@ -48,6 +48,15 @@ class LearningPathUpdate(BaseModel):
         return self
 
 
+class RoadmapTopic(BaseModel):
+    title: str
+    why: str
+    minutes: int
+    done_when: str
+    youtube_video_id: str | None = None
+    video_title: str | None = None
+
+
 class LearningPathRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -63,6 +72,8 @@ class LearningPathRead(BaseModel):
     needs_revision_videos: int
     completion_pct: float
     last_activity_at: datetime | None
+    # Topic roadmap written by the learning agent, if the path came from a goal.
+    roadmap: list[RoadmapTopic] | None = None
 
 
 class PathVideoMeta(BaseModel):
