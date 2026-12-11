@@ -43,7 +43,7 @@ describe('All Learning Paths', () => {
     const main = within(screen.getByRole('main'))
     expect(await main.findByText('Algorithms')).toBeInTheDocument()
     expect(main.getByText('Sorting, searching and graphs.')).toBeInTheDocument()
-    expect(main.getByText(/Target Dec 1, 2026/)).toBeInTheDocument()
+    expect(main.getByText(/target Dec 1, 2026/)).toBeInTheDocument()
     expect(main.getByRole('progressbar', { name: 'Algorithms progress' })).toHaveAttribute(
       'aria-valuenow',
       '40',

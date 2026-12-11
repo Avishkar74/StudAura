@@ -1,4 +1,4 @@
-import { FolderOpen, GraduationCap, Pencil, Play, Trash2 } from 'lucide-react'
+import { GraduationCap, Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { LearningPath } from '@/api/types'
 import { ProgressBar } from '@/components/ProgressBar'
@@ -11,31 +11,45 @@ interface PathCardProps {
   onDelete?: (path: LearningPath) => void
 }
 
+/** Cover built from the path's own videos, like a board cover: one big, or a 2×2 mosaic. */
+function Cover({ thumbnails }: { thumbnails: string[] }) {
+  if (thumbnails.length === 0) {
+    return (
+      <div className="flex aspect-video items-center justify-center bg-surface-2">
+        <GraduationCap className="size-10 text-text-muted" aria-hidden />
+      </div>
+    )
+  }
+  const tiles = thumbnails.length >= 4 ? thumbnails.slice(0, 4) : thumbnails.slice(0, 1)
+  return (
+    <div
+      className={`grid aspect-video gap-0.5 bg-border ${tiles.length === 4 ? 'grid-cols-2' : ''}`}
+    >
+      {tiles.map((src, i) => (
+        <img key={i} src={src} alt="" loading="lazy" className="size-full object-cover" />
+      ))}
+    </div>
+  )
+}
+
 export function PathCard({ path, onEdit, onDelete }: PathCardProps) {
   const started = path.completed_videos > 0 || path.in_progress_videos > 0 || path.last_activity_at
-  const Icon = started ? Play : FolderOpen
 
   return (
-    <article className="card flex h-full flex-col gap-3 p-4">
-      <div className="flex items-start gap-3">
-        <ProgressBar variant="ring" value={path.completion_pct} label={`${path.title} progress`}>
-          <GraduationCap className="size-5 text-text-muted" aria-hidden />
-        </ProgressBar>
-        <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 font-semibold">{path.title}</h3>
-          <p className="text-sm text-text-secondary">
-            {path.total_videos} {path.total_videos === 1 ? 'video' : 'videos'}
-            {path.target_date && <span> · Target {formatDate(path.target_date)}</span>}
-          </p>
-        </div>
+    <article className="card group relative flex h-full flex-col overflow-hidden transition-shadow focus-within:ring-2 focus-within:ring-focus hover:border-border-strong hover:shadow-lg">
+      <div className="relative">
+        <Cover thumbnails={path.thumbnails ?? []} />
+        <span className="absolute bottom-2 left-2 rounded-md bg-bg/85 px-2 py-0.5 text-xs font-medium">
+          {path.total_videos} {path.total_videos === 1 ? 'video' : 'videos'}
+        </span>
         {(onEdit || onDelete) && (
-          <div className="flex shrink-0 gap-1">
+          <div className="absolute top-2 right-2 z-10 flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
             {onEdit && (
               <button
                 type="button"
                 onClick={() => onEdit(path)}
                 aria-label={`Edit ${path.title}`}
-                className="rounded-lg p-2 text-text-secondary hover:bg-surface-2 hover:text-text-primary"
+                className="rounded-lg bg-bg/85 p-2 text-text-secondary hover:text-text-primary"
               >
                 <Pencil className="size-4" aria-hidden />
               </button>
@@ -45,7 +59,7 @@ export function PathCard({ path, onEdit, onDelete }: PathCardProps) {
                 type="button"
                 onClick={() => onDelete(path)}
                 aria-label={`Delete ${path.title}`}
-                className="rounded-lg p-2 text-text-secondary hover:bg-surface-2 hover:text-text-primary"
+                className="rounded-lg bg-bg/85 p-2 text-text-secondary hover:text-text-primary"
               >
                 <Trash2 className="size-4" aria-hidden />
               </button>
@@ -53,33 +67,36 @@ export function PathCard({ path, onEdit, onDelete }: PathCardProps) {
           </div>
         )}
       </div>
-      {path.description && (
-        <p className="line-clamp-2 text-sm text-text-secondary">{path.description}</p>
-      )}
 
-      <div>
-        <div className="flex justify-between text-sm text-text-secondary">
-          <span>
-            {path.completed_videos} / {path.total_videos} completed
-          </span>
-          <span>{Math.round(path.completion_pct)}%</span>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <h3 className="line-clamp-2 font-semibold">
+          {/* The link covers the whole card; the edit/delete buttons sit above it. */}
+          <Link
+            to={`/learning-paths/${path.id}`}
+            aria-label={`${started ? 'Continue' : 'Open path'} ${path.title}`}
+            className="outline-none after:absolute after:inset-0"
+          >
+            {path.title}
+          </Link>
+        </h3>
+        {path.description && (
+          <p className="line-clamp-2 text-sm text-text-secondary">{path.description}</p>
+        )}
+        <div className="mt-auto flex items-center gap-3 pt-1">
+          <ProgressBar
+            value={path.completion_pct}
+            label={`${path.title} progress`}
+            className="flex-1"
+          />
+          <span className="text-sm font-medium">{Math.round(path.completion_pct)}%</span>
         </div>
-      </div>
-
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span className="text-xs text-text-muted">
+        <p className="text-xs text-text-muted">
+          {path.completed_videos} of {path.total_videos} completed ·{' '}
           {path.last_activity_at
-            ? `Last watched ${formatRelative(path.last_activity_at)}`
-            : 'Not started yet'}
-        </span>
-        <Link
-          to={`/learning-paths/${path.id}`}
-          aria-label={`${started ? 'Continue' : 'Open path'} ${path.title}`}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm font-medium hover:bg-surface-3"
-        >
-          <Icon className="size-4" aria-hidden />
-          {started ? 'Continue' : 'Open Path'}
-        </Link>
+            ? `watched ${formatRelative(path.last_activity_at)}`
+            : 'not started'}
+          {path.target_date && ` · target ${formatDate(path.target_date)}`}
+        </p>
       </div>
     </article>
   )

@@ -94,6 +94,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
   }, [])
 
+  const requestPasswordReset = useCallback<AuthContextValue['requestPasswordReset']>(
+    async (email) => {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + '/reset-password',
+      })
+      // Only rate limits are worth showing; anything else would reveal whether the email exists.
+      return error && /rate limit|too many/i.test(error.message)
+        ? { error: friendlyError(error.message) }
+        : {}
+    },
+    [],
+  )
+
+  const updatePassword = useCallback<AuthContextValue['updatePassword']>(async (password) => {
+    const { error } = await supabase.auth.updateUser({ password })
+    return error ? { error: friendlyError(error.message) } : {}
+  }, [])
+
+  const deleteAccount = useCallback<AuthContextValue['deleteAccount']>(async () => {
+    const { error } = await supabase.rpc('delete_my_account')
+    if (error)
+      return { error: 'Your data was erased, but the sign-in account could not be removed.' }
+    await supabase.auth.signOut()
+    return {}
+  }, [])
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -103,8 +129,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signInWithGoogle,
       signOut,
+      requestPasswordReset,
+      updatePassword,
+      deleteAccount,
     }),
-    [status, session, signIn, signUp, signInWithGoogle, signOut],
+    [
+      status,
+      session,
+      signIn,
+      signUp,
+      signInWithGoogle,
+      signOut,
+      requestPasswordReset,
+      updatePassword,
+      deleteAccount,
+    ],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

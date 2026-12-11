@@ -165,14 +165,14 @@ describe('switching videos', () => {
   })
 })
 
-describe('Upload Notes', () => {
-  it('lives in the notes panel and opens the coming-soon modal', async () => {
+describe('Scan notes', () => {
+  it('lives in the notes panel and opens the scan dialog', async () => {
     const user = userEvent.setup()
     api()
     renderApp({ route: '/learn/p1/v1' })
     await noteBox()
     const panel = within(screen.getByRole('complementary', { name: 'Notes and progress' }))
-    await user.click(panel.getByRole('button', { name: 'Upload Notes (Coming soon)' }))
-    expect(await screen.findByRole('dialog', { name: 'Upload notes' })).toBeInTheDocument()
+    await user.click(panel.getByRole('button', { name: 'Scan notes' }))
+    expect(await screen.findByRole('dialog', { name: 'Scan notes' })).toBeInTheDocument()
   })
 })

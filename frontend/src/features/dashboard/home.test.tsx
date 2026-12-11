@@ -111,14 +111,14 @@ describe('dashboard', () => {
     const section = within(await screen.findByRole('region', { name: 'Your Learning Paths' }))
     const bar = section.getByRole('progressbar', { name: 'Algorithms progress' })
     expect(bar).toHaveAttribute('aria-valuenow', '40')
-    expect(section.getByText('4 / 10 completed')).toBeInTheDocument()
-    expect(section.getByText('Last watched 2 hours ago')).toBeInTheDocument()
+    expect(section.getByText(/4 of 10 completed/)).toBeInTheDocument()
+    expect(section.getByText(/watched 2 hours ago/)).toBeInTheDocument()
     expect(section.getByRole('link', { name: 'Continue Algorithms' })).toHaveAttribute(
       'href',
       '/learning-paths/a',
     )
     // A path nobody has started offers "Open Path" rather than "Continue".
-    expect(section.getByText('Not started yet')).toBeInTheDocument()
+    expect(section.getByText(/not started/)).toBeInTheDocument()
     expect(section.getByRole('link', { name: 'Open path Fresh' })).toBeInTheDocument()
   })
 

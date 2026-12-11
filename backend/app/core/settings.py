@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     AI_API_KEY: str = "ollama"
     AI_CHAT_MODEL: str = "qwen2.5:7b"
     AI_EMBED_MODEL: str = "nomic-embed-text"
+    # Reads photos of notes. Empty means the chat model (fine for Gemini / GPT-4o-class models).
+    AI_VISION_MODEL: str = ""
     AI_EMBED_DIM: int = 768
     AI_TIMEOUT_SECONDS: float = Field(default=60.0, gt=0, le=300)
     # Requests per user per UTC day across ask / quiz / reindex (0 turns the cap off).

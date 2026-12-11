@@ -3,9 +3,9 @@
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
-from sqlalchemy import Select, and_, case, delete, func, select
+from sqlalchemy import ScalarSelect, Select, and_, case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import LearningPath, LearningPathVideo, Video, VideoProgress
@@ -22,6 +22,8 @@ class PathWithStats:
     in_progress_videos: int
     needs_revision_videos: int
     last_activity_at: datetime | None
+    #: Up to four thumbnails of the path's first videos, for the card cover.
+    thumbnails: tuple[str, ...] = ()
 
     @property
     def completion_pct(self) -> float:
@@ -56,6 +58,20 @@ def _stats_subquery(user_id: uuid.UUID):  # type: ignore[no-untyped-def]
     )
 
 
+def _cover_subquery() -> ScalarSelect[Any]:
+    first = (
+        select(Video.thumbnail_url.label("url"))
+        .join(LearningPathVideo, LearningPathVideo.video_id == Video.id)
+        .where(LearningPathVideo.learning_path_id == LearningPath.id)
+        .where(Video.thumbnail_url.is_not(None))
+        .order_by(LearningPathVideo.position)
+        .limit(4)
+        .correlate(LearningPath)
+        .subquery()
+    )
+    return select(func.array_agg(first.c.url)).scalar_subquery()
+
+
 def _with_stats_query(user_id: uuid.UUID) -> tuple[Select, object]:  # type: ignore[type-arg]
     stats = _stats_subquery(user_id)
     query = select(
@@ -65,12 +81,13 @@ def _with_stats_query(user_id: uuid.UUID) -> tuple[Select, object]:  # type: ign
         func.coalesce(stats.c.in_progress, 0),
         func.coalesce(stats.c.needs_revision, 0),
         stats.c.last_activity,
+        _cover_subquery(),
     ).outerjoin(stats, stats.c.path_id == LearningPath.id)
     return query.where(LearningPath.user_id == user_id), stats
 
 
 def _row(r) -> PathWithStats:  # type: ignore[no-untyped-def]
-    return PathWithStats(r[0], r[1], r[2], r[3], r[4], r[5])
+    return PathWithStats(r[0], r[1], r[2], r[3], r[4], r[5], tuple(r[6] or ()))
 
 
 def _escape_like(text: str) -> str:

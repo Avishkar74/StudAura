@@ -33,12 +33,21 @@ class FakeAIProvider:
         # Scripted tool-calling turns, returned in order; every request is recorded.
         self.script: list[AssistantTurn] = []
         self.tool_requests: list[list[Message]] = []
+        # What read_image returns, and the images it was shown (mime, size).
+        self.image_text = "Fake text read from the photo."
+        self.images: list[tuple[str, int]] = []
 
     async def parse(self, messages: list[Message], schema: type[T]) -> T:
         self.parse_calls.append(messages)
         if self.fail or self.payload is None:
             raise AIError("fake provider failure")
         return schema.model_validate(self.payload)
+
+    async def read_image(self, image: bytes, mime: str, instruction: str) -> str:
+        self.images.append((mime, len(image)))
+        if self.fail:
+            raise AIError("fake provider failure")
+        return self.image_text
 
     async def chat_tools(
         self, messages: list[Message], tools: list[dict[str, Any]]

@@ -33,7 +33,7 @@ export function Header({ onToggleSidebar, sidebarOpen }: HeaderProps) {
         <SearchBox />
       </div>
 
-      <ThemeToggle />
+      <ThemeToggle className="hidden sm:inline-flex" />
       <AddMenu />
       <ProfileMenu />
     </header>

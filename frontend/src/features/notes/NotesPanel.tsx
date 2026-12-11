@@ -1,12 +1,12 @@
 import type { Editor } from '@tiptap/react'
-import { Upload } from 'lucide-react'
+import { Camera } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Button } from '@/components/Button'
 import { FullPageSpinner } from '@/components/FullPageSpinner'
 import { useAuth } from '@/features/auth/useAuth'
 import { loadDraft, clearDraft, type Draft } from './drafts'
 import { SaveStatus } from './SaveStatus'
-import { UploadNotesModal } from './UploadNotesModal'
+import { ScanNotesModal } from './ScanNotesModal'
 import { useNoteAutosave } from './useNoteAutosave'
 import { useNote } from './queries'
 import type { Note } from '@/api/types'
@@ -36,7 +36,7 @@ function LoadedNotes({
   const autosave = useNoteAutosave({ videoId, userId, initial: note, debounceMs })
   const editor = useRef<Editor | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
-  const [uploadOpen, setUploadOpen] = useState(false)
+  const [scanOpen, setScanOpen] = useState(false)
 
   function onLoaded(html: string, e: Editor) {
     editor.current = e
@@ -113,13 +113,19 @@ function LoadedNotes({
           errorMessage={autosave.errorMessage}
           onRetry={autosave.retry}
         />
-        <Button variant="secondary" onClick={() => setUploadOpen(true)} className="gap-2">
-          <Upload className="size-4" aria-hidden />
-          Upload Notes (Coming soon)
+        <Button variant="secondary" onClick={() => setScanOpen(true)} className="gap-2">
+          <Camera className="size-4" aria-hidden />
+          Scan notes
         </Button>
       </div>
 
-      {uploadOpen && <UploadNotesModal onClose={() => setUploadOpen(false)} />}
+      {scanOpen && (
+        <ScanNotesModal
+          onClose={() => setScanOpen(false)}
+          // Appended at the end; the editor's update event triggers the normal autosave.
+          onInsert={(html) => editor.current?.chain().focus('end').insertContent(html).run()}
+        />
+      )}
     </div>
   )
 }

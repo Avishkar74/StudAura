@@ -43,16 +43,21 @@ export function createAuthMock() {
       set(null)
       return { error: null }
     }),
+    resetPasswordForEmail: vi.fn(async () => ({ data: {}, error: null })),
+    updateUser: vi.fn(async () => ({ data: { user: session?.user ?? null }, error: null })),
   }
+  const rpc = vi.fn(async () => ({ data: null, error: null as { message: string } | null }))
 
   return {
     auth,
+    rpc,
     setSession: set,
     /** Forget the session and listeners; call between tests. */
     reset() {
       session = null
       listeners.clear()
       Object.values(auth).forEach((fn) => fn.mockClear())
+      rpc.mockClear()
     },
   }
 }
@@ -64,5 +69,5 @@ export const authMock = createAuthMock()
 
 export const supabaseModule = {
   isSupabaseConfigured: true,
-  supabase: { auth: authMock.auth },
+  supabase: { auth: authMock.auth, rpc: authMock.rpc },
 }

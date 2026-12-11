@@ -105,10 +105,7 @@ describe('learning path page', () => {
     renderApp({ route: '/learning-paths/p1' })
     const list = within(await screen.findByRole('list', { name: 'Videos' }))
     expect(list.getByRole('link', { name: 'Lesson 2' })).toHaveAttribute('href', '/learn/p1/v2')
-    expect(list.getByRole('link', { name: 'Open Lesson 3' })).toHaveAttribute(
-      'href',
-      '/learn/p1/v3',
-    )
+    expect(list.getByRole('link', { name: 'Lesson 3' })).toHaveAttribute('href', '/learn/p1/v3')
   })
 
   it('Continue Learning opens the video the student was in the middle of', async () => {

@@ -47,11 +47,14 @@ https://github.com/user-attachments/assets/d0814d22-392f-4f3c-900a-99d82651c746
 |---|---|
 | Learning paths | Create, rename and delete paths; import single videos or whole playlists (partial failures are reported per item). |
 | Player | Embedded YouTube player (IFrame API only), resume where you left off, learning status kept separate from playback position. |
-| Notes | Rich-text notes per video with 1.5 s autosave, a Saving / Saved / error state and retry; a conflicting edit from another tab is detected, never overwritten. |
+| Notes | Rich-text notes per video with 1.5 s autosave, a Saving / Saved / error state and retry; a conflicting edit from another tab is detected, never overwritten. **Scan notes** turns a phone photo of handwritten or printed notes into text you check before it is added (the photo is not stored). My Notes is a searchable card board. |
 | Comments | Timestamped comments on a video. |
 | Goals | A daily watch-time goal driven by observed playback intervals only. |
 | Revision | Flag a video for revision, reschedule, mark revised. |
 | Library | Saved videos outside any path. |
+| AI Coach | Optional: ask your notes, cited quizzes, a learning path for any goal, planned revision. |
+| Account | Forgot / change password, download all your data as JSON, delete your account and everything in it. |
+| Phone | Bottom navigation on small screens; installable to the home screen (web app manifest). |
 
 Sign-up and sign-in use Supabase Auth. The backend never trusts a user id from the client: it takes
 it from the verified token and filters every query by it.
@@ -164,6 +167,18 @@ Compose always uses its own local Postgres, whatever `DATABASE_URL` says in `.en
 for running against Supabase). Migrations run as a one-shot `migrate` service, never in every
 replica.
 
+### Sample data and demo login
+
+After signing in once (that creates your user row), fill the account with three paths, notes,
+progress, revisions and watch history:
+
+```bash
+docker compose exec backend python -m app.scripts.seed_demo --email you@example.com
+```
+
+It is safe to rerun. For a shared demo account, put `DEMO_EMAIL` / `DEMO_PASSWORD` in your local
+`.env` only (never commit them).
+
 ### Supabase setup
 
 1. Create a project and copy the URL and anon key into `.env` (`VITE_SUPABASE_URL`,
@@ -180,6 +195,11 @@ replica.
    No app environment variable is needed, and the secret stays in Supabase.
 5. The backend verifies tokens against the project's public JWKS, so no JWT secret is needed on
    projects using asymmetric signing keys.
+6. **Password reset** e-mails link to `<site>/reset-password`; that address must match a Redirect
+   URL (the `/**` entry covers it).
+7. **Account deletion** removes the sign-in account through the `delete_my_account()` function:
+   run [`deploy/supabase/delete_my_account.sql`](deploy/supabase/delete_my_account.sql) once in the
+   SQL editor. The app's own data is deleted by the API either way.
 
 ### Admin dashboard
 
@@ -205,6 +225,10 @@ Students can ask questions in plain words and get an answer built only from thei
 links to the videos it came from (**Ask Your Notes**), and generate a short multiple-choice quiz
 from any note (**Quiz me** on My Notes).
 
+- **Scan notes.** `POST /api/v1/ai/scan-notes` takes a JPEG, PNG or WebP photo (up to 8 MB,
+  shrunk in the browser first), sends it to a vision model (`AI_VISION_MODEL`; empty uses the chat
+  model, local: `ollama pull qwen2.5vl:3b`) and returns text. Nothing is stored; the student edits
+  the text and it goes into the note through the normal autosave. Needs the same opt-in.
 - **Opt-in.** Nothing is embedded or sent to a provider until the student turns AI on; turning it
   off deletes their embeddings. Every query is scoped to the signed-in user.
 - **Retrieval.** Notes are split into passages, embedded (768 dimensions) and stored in a

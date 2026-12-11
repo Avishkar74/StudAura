@@ -25,8 +25,17 @@ export const MAIN_NAV: NavItem[] = [
   { to: '/goals', label: 'Daily Goals', icon: Target },
   { to: '/revision', label: 'Needs Revision', icon: RotateCcw },
   { to: '/notes', label: 'My Notes', icon: Notebook },
-  { to: '/ask', label: 'Ask Your Notes', icon: Sparkles },
+  { to: '/ask', label: 'AI Coach', icon: Sparkles },
   { to: '/library', label: 'Saved Videos', icon: BookOpen },
+]
+
+/** The phone tab bar: short labels, the five most used places. */
+export const PHONE_NAV: NavItem[] = [
+  { to: '/', label: 'Home', icon: House, end: true },
+  { to: '/learning-paths', label: 'Paths', icon: ListVideo },
+  { to: '/revision', label: 'Revise', icon: RotateCcw },
+  { to: '/notes', label: 'Notes', icon: Notebook },
+  { to: '/ask', label: 'Coach', icon: Sparkles },
 ]
 
 export const SETTINGS_NAV: NavItem = { to: '/settings', label: 'Settings', icon: Settings }

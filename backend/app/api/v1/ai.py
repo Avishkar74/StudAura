@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
 
 from app.api.deps import AI, AiUser, CurrentUser, DbSession
 from app.core.errors import ApiError
@@ -88,3 +89,43 @@ async def quiz(body: QuizRequest, user: AiUser, db: DbSession, provider: AI) -> 
         raise _unavailable("quiz")
     ai_requests_total.labels(operation="quiz", outcome="ok").inc()
     return QuizResponse(questions=questions)
+
+
+SCAN_TYPES = {"image/jpeg", "image/png", "image/webp"}
+SCAN_MAX_BYTES = 8 * 1024 * 1024
+# Kept short on purpose: small local vision models skip lines when given long instructions.
+SCAN_PROMPT = (
+    "Transcribe all the text in this image, line by line. Output only the text. "
+    "If there is no readable text, reply with exactly NO_TEXT."
+)
+
+
+class ScanResult(BaseModel):
+    text: str
+
+
+@router.post("/scan-notes", response_model=ScanResult)
+async def scan_notes(request: Request, user: AiUser, provider: AI) -> ScanResult:
+    """Read a photo of notes into text. The image is sent to the AI provider and never stored.
+
+    The body is the raw image (Content-Type image/jpeg, png or webp). Nothing is saved here: the
+    student reviews the text and adds it to a note, which the normal autosave stores.
+    """
+    mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if mime not in SCAN_TYPES:
+        raise ApiError(415, "UNSUPPORTED_IMAGE", "Use a JPEG, PNG or WebP photo.")
+    if int(request.headers.get("content-length") or 0) > SCAN_MAX_BYTES:
+        raise ApiError(413, "IMAGE_TOO_LARGE", "That photo is over 8 MB. Try a smaller one.")
+    image = await request.body()
+    if len(image) > SCAN_MAX_BYTES:
+        raise ApiError(413, "IMAGE_TOO_LARGE", "That photo is over 8 MB. Try a smaller one.")
+    if not image:
+        raise ApiError(422, "EMPTY_IMAGE", "The photo was empty. Try again.")
+    try:
+        text = (await provider.read_image(image, mime, SCAN_PROMPT)).strip()
+    except AIError:
+        raise _unavailable("scan") from None
+    if not text or text == "NO_TEXT":
+        raise ApiError(422, "NO_TEXT_FOUND", "We couldn't find readable notes in that photo.")
+    ai_requests_total.labels(operation="scan", outcome="ok").inc()
+    return ScanResult(text=text[:20_000])

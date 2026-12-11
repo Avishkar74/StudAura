@@ -57,6 +57,12 @@ export function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <Link
+          to="/forgot-password"
+          className="-mt-2 self-end text-sm text-text-secondary underline"
+        >
+          Forgot password?
+        </Link>
         <FormError message={error} />
         <Button type="submit" disabled={busy || !email || !password}>
           {busy ? 'Signing in…' : 'Sign in'}

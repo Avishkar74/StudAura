@@ -22,6 +22,8 @@ export interface LearningPath {
   last_activity_at: string | null
   /** Topic roadmap written by the learning agent, when the path came from a goal. */
   roadmap?: RoadmapTopic[] | null
+  /** Thumbnails of the first videos (up to four), for the card cover. */
+  thumbnails?: string[]
 }
 
 export interface RoadmapTopic {

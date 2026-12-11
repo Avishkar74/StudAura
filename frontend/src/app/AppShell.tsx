@@ -5,6 +5,7 @@ import { CreatePathModal } from '@/features/learning-paths/CreatePathModal'
 import { PlaylistImportModal } from '@/features/learning-paths/PlaylistImportModal'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePersistentState } from '@/hooks/usePersistentState'
+import { BottomNav } from './shell/BottomNav'
 import { Header } from './shell/Header'
 import { Sidebar } from './shell/Sidebar'
 import { ShellContext, type ShellActions } from './shell/shellContext'
@@ -95,10 +96,11 @@ export function AppShell() {
             <Sidebar collapsed={railMode} onNavigate={() => setDrawerOpen(false)} />
           </aside>
 
-          <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto">
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto pb-16 lg:pb-0">
             <Outlet />
           </main>
         </div>
+        <BottomNav />
       </div>
 
       {dialog?.kind === 'create-path' && <CreatePathModal onClose={() => setDialog(null)} />}

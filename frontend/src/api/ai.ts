@@ -249,3 +249,11 @@ export const revisionCoach = () =>
 
 export const answerQuiz = (id: string, answers: number[]) =>
   apiFetch<QuizResult>(`/api/v1/ai/quizzes/${id}/answers`, json('POST', { answers }))
+
+/** Read a photo of notes into plain text. The image is not stored. */
+export const scanNotes = (image: Blob) =>
+  apiFetch<{ text: string }>('/api/v1/ai/scan-notes', {
+    method: 'POST',
+    headers: { 'Content-Type': image.type || 'image/jpeg' },
+    body: image,
+  })

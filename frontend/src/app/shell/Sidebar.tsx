@@ -1,3 +1,4 @@
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { GraduationCap, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
@@ -131,6 +132,11 @@ export function Sidebar({ collapsed, onNavigate }: SidebarProps) {
       <div className="mt-auto border-t border-border pt-4">
         {isAdmin && <SidebarLink item={ADMIN_NAV} collapsed={collapsed} onNavigate={onNavigate} />}
         <SidebarLink item={SETTINGS_NAV} collapsed={collapsed} onNavigate={onNavigate} />
+        {/* On phones the header has no room for the theme switch, so it lives here. */}
+        <div className="flex items-center justify-between px-3 pt-2 sm:hidden">
+          <span className="text-sm text-text-secondary">Theme</span>
+          <ThemeToggle />
+        </div>
       </div>
     </nav>
   )

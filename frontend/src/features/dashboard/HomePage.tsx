@@ -13,6 +13,7 @@ import { useRevisionQueue } from '@/features/revisions/queries'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatDue, formatDuration, formatRelative, greetingFor } from '@/lib/time'
 import { ContinueLearning, learnUrl, Thumbnail } from './ContinueLearning'
+import { GettingStarted } from './GettingStarted'
 import { PathCard } from './PathCard'
 import { useDashboardLearning } from './queries'
 
@@ -195,6 +196,8 @@ export function HomePage() {
           Consistent learning today builds the skills for tomorrow.
         </p>
       </div>
+
+      <GettingStarted />
 
       {paths.isPending && <Skeleton />}
 

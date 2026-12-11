@@ -99,7 +99,7 @@ function AskTab() {
 
 /** Ask a question and get an answer grounded in, and linked to, the student's own notes. */
 export function AiPage() {
-  useDocumentTitle('Ask Your Notes')
+  useDocumentTitle('AI Coach')
   const status = useAiStatus()
   const consent = useAiConsent()
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('ask')
@@ -107,9 +107,10 @@ export function AiPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
       <div>
-        <h1 className="page-title">Ask Your Notes</h1>
+        <h1 className="page-title">AI Coach</h1>
         <p className="mt-1 text-text-secondary">
-          Ask in your own words. Answers come only from what you wrote.
+          Ask your notes, get a learning path for any goal, plan today&apos;s revision, or quiz
+          yourself. Answers about your notes come only from what you wrote.
         </p>
       </div>
 

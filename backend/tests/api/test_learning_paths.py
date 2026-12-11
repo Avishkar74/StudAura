@@ -410,7 +410,9 @@ async def test_path_videos_are_paginated(
 ) -> None:
     path = await create(auth_client, alice)
     for n in range(1, 6):
-        await add_video(session, path["id"], n)
+        video = await add_video(session, path["id"], n)
+        video.thumbnail_url = f"https://i.ytimg.com/vi/{n}/hqdefault.jpg"
+    await session.flush()
     resp = await auth_client.get(
         f"{BASE}/{path['id']}/videos", params={"limit": 2, "offset": 3}, headers=alice.h
     )
@@ -436,3 +438,23 @@ async def test_target_date_round_trips_as_a_date(
 ) -> None:
     path = await create(auth_client, alice, target_date=date(2027, 1, 31).isoformat())
     assert path["target_date"] == "2027-01-31"
+
+
+async def test_cards_carry_the_first_four_thumbnails_in_order(
+    auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor
+) -> None:
+    path = await create(auth_client, alice, "covers")
+    for n in range(1, 6):
+        video = await add_video(session, path["id"], n)
+        video.thumbnail_url = f"https://i.ytimg.com/vi/{n}/hqdefault.jpg"
+    await session.flush()
+    listed = (await auth_client.get(BASE, headers=alice.h)).json()["items"][0]
+    one = (await auth_client.get(f"{BASE}/{path['id']}", headers=alice.h)).json()
+    assert listed["thumbnails"] == [
+        f"https://i.ytimg.com/vi/{n}/hqdefault.jpg" for n in (1, 2, 3, 4)
+    ]
+    assert listed["thumbnails"] == one["thumbnails"]
+    empty = await create(auth_client, alice, "empty")
+    assert (await auth_client.get(f"{BASE}/{empty['id']}", headers=alice.h)).json()[
+        "thumbnails"
+    ] == []

@@ -3,6 +3,7 @@ import { isSupabaseConfigured } from '@/app/supabase'
 import { AdminPage } from '@/features/admin/AdminPage'
 import { AiPage } from '@/features/ai/AiPage'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { ForgotPasswordPage, ResetPasswordPage } from '@/features/auth/PasswordPages'
 import { RedirectIfAuthed, RequireAuth } from '@/features/auth/RequireAuth'
 import { SignupPage } from '@/features/auth/SignupPage'
 import { HomePage } from '@/features/dashboard/HomePage'
@@ -39,7 +40,9 @@ export function App() {
         <Route element={<RedirectIfAuthed />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* "/" is the landing page for visitors and the dashboard for signed-in users. */}
         <Route path="/" element={<RootGate />}>

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import type { Editor } from '@tiptap/react'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Note } from '@/api/types'
 import { AuthContext } from '@/features/auth/authContext'
 import { mockApi } from '@/test/renderApp'
+import { textToHtml } from './ScanNotesModal'
 import { saveDraft } from './drafts'
 import { NotesPanel } from './NotesPanel'
 
@@ -20,6 +22,9 @@ const AUTH = {
   signUp: async () => ({}),
   signInWithGoogle: async () => ({}),
   signOut: async () => {},
+  requestPasswordReset: async () => ({}),
+  updatePassword: async () => ({}),
+  deleteAccount: async () => ({}),
 }
 
 function saved(body: string, revision: number): Note {
@@ -32,9 +37,11 @@ function renderPanel() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const utils = render(
     <QueryClientProvider client={client}>
-      <AuthContext.Provider value={AUTH}>
-        <NotesPanel videoId="v1" debounceMs={DEBOUNCE} onEditor={(e) => (editor = e)} />
-      </AuthContext.Provider>
+      <MemoryRouter>
+        <AuthContext.Provider value={AUTH}>
+          <NotesPanel videoId="v1" debounceMs={DEBOUNCE} onEditor={(e) => (editor = e)} />
+        </AuthContext.Provider>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   return utils
@@ -380,20 +387,60 @@ describe('content safety', () => {
   })
 })
 
-describe('Upload Notes (coming soon)', () => {
-  it('opens a modal and uploads nothing', async () => {
+describe('Scan notes', () => {
+  const status = (opted_in: boolean) => ({
+    body: { available: true, opted_in, indexed_notes: 0, pending_notes: 0 },
+  })
+
+  it('turns a photo into text the student checks, then adds it to the note and saves', async () => {
     const user = userEvent.setup()
-    const api = mockApi({ [`GET ${NOTES_URL}`]: { body: saved('<p>x</p>', 1) } })
+    const api = mockApi({
+      [`GET ${NOTES_URL}`]: { body: saved('<p>Intro</p>', 1) },
+      'GET /api/v1/ai/status': status(true),
+      'POST /api/v1/ai/scan-notes': {
+        body: { text: 'Deadlock\n- hold and wait\n- circular wait' },
+      },
+      [`PUT ${NOTES_URL}`]: { body: saved('<p>x</p>', 2) },
+    })
+    URL.createObjectURL = vi.fn(() => 'blob:photo')
+    URL.revokeObjectURL = vi.fn()
     renderPanel()
     await ready()
 
-    await user.click(screen.getByRole('button', { name: 'Upload Notes (Coming soon)' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Upload notes' })
-    expect(within(dialog).getByText('Coming soon')).toBeInTheDocument()
-    expect(dialog.querySelector('input[type="file"]')).toBeNull() // no file input at all
+    await user.click(screen.getByRole('button', { name: 'Scan notes' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Scan notes' }))
+    const photo = new File(['jpeg'], 'notes.jpg', { type: 'image/jpeg' })
+    await user.upload(dialog.getByLabelText(/Take or choose a photo/), photo)
+    const box = await dialog.findByRole('textbox', { name: 'Check the text' })
+    expect(box).toHaveValue('Deadlock\n- hold and wait\n- circular wait')
+    expect(puts(api)).toHaveLength(0) // nothing is written before "Add to note"
 
-    await user.click(within(dialog).getByRole('button', { name: 'Got it' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(api.calls.every((c) => c.method === 'GET')).toBe(true)
+    await user.click(dialog.getByRole('button', { name: 'Add to note' }))
+    const note = screen.getByRole('textbox', { name: 'Note' })
+    await waitFor(() => expect(note.innerHTML).toContain('<li><p>circular wait</p></li>'))
+    expect(note.innerHTML).toContain('<p>Intro</p>')
+    await waitFor(() => expect(puts(api).length).toBeGreaterThan(0))
+  })
+
+  it('asks the student to turn on AI first', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      [`GET ${NOTES_URL}`]: { body: saved('<p>x</p>', 1) },
+      'GET /api/v1/ai/status': status(false),
+    })
+    renderPanel()
+    await ready()
+    await user.click(screen.getByRole('button', { name: 'Scan notes' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Scan notes' }))
+    expect(await dialog.findByRole('link', { name: 'Turn on AI in AI Coach' })).toBeInTheDocument()
+    expect(dialog.queryByLabelText(/Take or choose a photo/)).not.toBeInTheDocument()
+  })
+})
+
+describe('textToHtml', () => {
+  it('makes bullets a list, other lines paragraphs, and escapes HTML', () => {
+    expect(textToHtml('Title\n- a\n• b\n\n<script>')).toBe(
+      '<p>Title</p><ul><li><p>a</p></li><li><p>b</p></li></ul><p>&lt;script&gt;</p>',
+    )
   })
 })

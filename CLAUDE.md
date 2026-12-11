@@ -1,6 +1,6 @@
 # CLAUDE.md — StudAura
 
-StudAura is a dark-only YouTube-inspired personal learning workspace. Students organise YouTube
+StudAura is a YouTube-inspired personal learning workspace (dark by default, with a light theme). Students organise YouTube
 videos and playlists into learning paths, watch embedded videos, take typed notes, track playback
 progress, set daily goals, and manage revision queues. It is also a college DevOps capstone; the
 full delivery pipeline (Docker, CI, EKS, Helm, Prometheus, Grafana) is a first-class requirement.
@@ -208,7 +208,7 @@ studaura/
 
 ---
 
-## Design tokens (dark-only)
+## Design tokens (dark theme; the light theme overrides them in `tokens.css`)
 
 These are the only colours. Do not use hex values outside `tokens.css`.
 
@@ -249,6 +249,8 @@ large-text threshold (3:1), or use `--accent-hover` (#D91532, ~5.1:1) as the ren
 | Playlist import | Synchronous for ≤ 50 items. Return `{added, skipped, failed, items[]}` always. For > 50 items, process in batches with per-item results. |
 | Autosave | Debounce 1.5 s. `PUT /api/v1/videos/{id}/notes` is idempotent. Show Saving → Saved → error with retry. |
 | Frontend tests | Vitest + React Testing Library. Playwright for E2E on main branch only. |
+| AI | Optional and opt-in. One OpenAI-compatible adapter (Ollama / Gemini / OpenAI); tests use `FakeAIProvider`. Note scanning sends the photo to the vision model and stores nothing. |
+| Account data | `GET /api/v1/me/export` (JSON) and `DELETE /api/v1/me` (cascades); the Supabase auth user is removed by `deploy/supabase/delete_my_account.sql`. |
 | Metrics library | `prometheus-fastapi-instrumentator` for HTTP metrics; custom counters for business metrics. |
 
 ---
