@@ -294,8 +294,10 @@ jobs:
 
   publish:
     name: "Publish (${{ matrix.image }}): scan with Trivy, push to GHCR"
-    # Only pushes to main publish. Pull requests never get package-write access.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Publishing happens when a release is cut, not on every push to main. Ordinary
+    # pushes therefore never go red on a registry permission problem, and a release
+    # tag is the one place images are meant to be published from.
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [backend, frontend, images]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -399,7 +401,8 @@ jobs:
     name: GitOps (point ArgoCD at this commit's images)
     # ArgoCD watches the `deploy` branch (argocd/application.yaml). It is main plus one file,
     # helm/studaura/image.yaml, naming the image tag to run. Main itself is never pushed to.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Follows publish, so it runs on a release tag for the same reason.
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [publish]
     runs-on: ubuntu-latest
     timeout-minutes: 5
