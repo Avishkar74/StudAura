@@ -1,4 +1,4 @@
-import { ExternalLink, Search } from 'lucide-react'
+import { Search, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listNotes } from '@/api/library'
@@ -34,7 +34,7 @@ export function NotesPage() {
   const [quiz, setQuiz] = useState<{ id: string; title: string } | null>(null)
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 sm:p-6">
       <div>
         <h1 className="page-title">My Notes</h1>
         <p className="mt-1 text-text-secondary">Every note you&apos;ve written, in one place.</p>
@@ -139,38 +139,49 @@ export function NotesPage() {
             {notes.data.total > notes.data.items.length &&
               ` · showing the ${notes.data.items.length} most recently edited`}
           </p>
-          <ul className="list-divided">
+          {/* A board of note cards, like pins: heights follow the note, columns fill evenly. */}
+          <ul className="columns-1 gap-4 sm:columns-2 lg:columns-3">
             {notes.data.items.map((n) => (
-              <li key={n.video_id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start">
-                <div className="min-w-0 flex-1">
-                  <h3 className="line-clamp-1 font-semibold">{n.title}</h3>
-                  <p className="mt-0.5 line-clamp-2 text-sm text-text-secondary">{n.snippet}</p>
-                  <p className="mt-2 truncate text-xs text-text-muted">
+              <li
+                key={n.video_id}
+                className="card group relative mb-4 flex break-inside-avoid flex-col overflow-hidden transition-shadow focus-within:ring-2 focus-within:ring-focus hover:border-border-strong hover:shadow-lg"
+              >
+                {n.video.thumbnail_url && (
+                  <img
+                    src={n.video.thumbnail_url}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-video w-full object-cover"
+                  />
+                )}
+                <div className="flex flex-col gap-2 p-4">
+                  <h3 className="font-semibold">{n.title}</h3>
+                  {/* Covers the whole card; the quiz button sits above it. */}
+                  <Link
+                    to={learnUrl(n)}
+                    aria-label={`Open video ${n.video.title}`}
+                    className="outline-none after:absolute after:inset-0"
+                  />
+                  <p className="line-clamp-6 text-sm text-text-secondary">{n.snippet}</p>
+                  <p className="text-xs text-text-muted">
                     {n.video.title} · {n.path ? n.path.title : 'Not in a path'} · Edited{' '}
                     {formatRelative(n.updated_at)}
                     {n.video.availability_state !== 'available' && (
                       <span className="text-warning"> · Video unavailable</span>
                     )}
                   </p>
+                  {canQuiz && (
+                    <button
+                      type="button"
+                      onClick={() => setQuiz({ id: n.video_id, title: n.video.title })}
+                      aria-label={`Quiz me on ${n.video.title}`}
+                      className="relative z-10 inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-sm font-medium hover:bg-surface-3"
+                    >
+                      <Sparkles className="size-4" aria-hidden />
+                      Quiz me
+                    </button>
+                  )}
                 </div>
-                {canQuiz && (
-                  <button
-                    type="button"
-                    onClick={() => setQuiz({ id: n.video_id, title: n.video.title })}
-                    aria-label={`Quiz me on ${n.video.title}`}
-                    className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm font-medium hover:bg-surface-3"
-                  >
-                    Quiz me
-                  </button>
-                )}
-                <Link
-                  to={learnUrl(n)}
-                  aria-label={`Open video ${n.video.title}`}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm font-medium hover:bg-surface-3"
-                >
-                  <ExternalLink className="size-4" aria-hidden />
-                  Open video
-                </Link>
               </li>
             ))}
           </ul>

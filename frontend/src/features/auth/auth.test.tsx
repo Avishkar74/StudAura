@@ -196,3 +196,42 @@ describe('cached data belongs to one user', () => {
     await waitFor(() => expect(client.getQueryData(['me'])).toBeUndefined())
   })
 })
+
+describe('password reset', () => {
+  it('links from sign in to a reset form that sends the email', async () => {
+    const user = userEvent.setup()
+    renderApp({ route: '/login', signedIn: false })
+    await user.click(await screen.findByRole('link', { name: 'Forgot password?' }))
+    await user.type(await screen.findByLabelText('Email'), ' ada@example.test ')
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('ada@example.test')
+    expect(authMock.auth.resetPasswordForEmail).toHaveBeenCalledWith('ada@example.test', {
+      redirectTo: `${window.location.origin}/reset-password`,
+    })
+  })
+
+  it('says the link expired when there is no recovery session', async () => {
+    renderApp({ route: '/reset-password', signedIn: false })
+    expect(
+      await screen.findByRole('heading', { name: 'This link has expired' }),
+    ).toBeInTheDocument()
+  })
+
+  it('checks the new password before saving it', async () => {
+    const user = userEvent.setup()
+    authMock.setSession(fakeSession())
+    renderApp({ route: '/reset-password' })
+    await user.type(await screen.findByLabelText('New password'), 'short')
+    await user.type(screen.getByLabelText('Repeat new password'), 'short')
+    await user.click(screen.getByRole('button', { name: 'Save new password' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('at least 8')
+    await user.clear(screen.getByLabelText('New password'))
+    await user.type(screen.getByLabelText('New password'), 'long enough 1')
+    await user.clear(screen.getByLabelText('Repeat new password'))
+    await user.type(screen.getByLabelText('Repeat new password'), 'long enough 1')
+    await user.click(screen.getByRole('button', { name: 'Save new password' }))
+    await waitFor(() =>
+      expect(authMock.auth.updateUser).toHaveBeenCalledWith({ password: 'long enough 1' }),
+    )
+  })
+})

@@ -15,7 +15,7 @@
 
 ## 1. Executive Summary
 
-StudAura is a dark-only, YouTube-inspired personal learning workspace. Students collect YouTube
+StudAura is a YouTube-inspired (dark by default, light theme available) personal learning workspace. Students collect YouTube
 videos and playlists into learning paths, watch embedded videos, take typed notes linked to each
 video, track playback progress, set daily learning goals, and manage a revision queue.
 
@@ -52,11 +52,10 @@ it hard to resume, organise, and revisit material.
 - Hosting, downloading, transcoding, or redistributing YouTube video files.
 - Bypassing ads, restrictions, or required YouTube player UI.
 - AI-generated notes or transcript summarisation.
-- Handwriting canvas, PDF/image note upload, OCR.
+- Handwriting canvas, PDF upload, storing note images. (Photo → text "Scan notes" shipped later, see §6.12.)
 - Social features: shared playlists, collaboration, public comments, leaderboards.
 - Teacher/institution features: exams, certificates, course enrollment, LMS.
 - Native mobile apps (responsive web only).
-- Light mode (dark-only).
 - Advanced spaced-repetition algorithms.
 
 ---
@@ -310,20 +309,12 @@ Upcoming
 
 Minimal: display name, account email, sign out, sidebar preference, account deletion (if required). No light-mode switch.
 
-### 6.12 Upload Notes — Coming Soon Modal
+### 6.12 Scan notes (replaces the Coming Soon modal)
 
-```
-┌─────────────────────────────────────────┐
-│  Upload notes         Coming soon       │
-│                                         │
-│  You'll be able to attach handwritten   │
-│  notes and documents to this video.     │
-│  For now, create notes directly here.   │
-│                          [Got it]       │
-└─────────────────────────────────────────┘
-```
-
-No file input, storage, or upload API. Button label: "Upload Notes" or "Upload Notes (Coming soon)".
+The Notes tab has a **Scan notes** button. The student takes or picks a photo (JPEG/PNG/WebP, up to
+8 MB), the AI vision model reads it, and the student edits the text before **Add to note** appends
+it to the editor, where the normal autosave stores it. The photo is never stored. Needs AI opt-in;
+otherwise the dialog links to AI Coach to turn it on.
 
 ---
 
@@ -438,7 +429,7 @@ A NEEDS_REVISION video counts as completed only if `ever_completed_at IS NOT NUL
 | AC-12 | Path progress | Completion % based on distinct completed videos / total path videos. |
 | AC-13 | Saved library | Save/unsave affects bookmark only; notes/progress/path membership unchanged. |
 | AC-14 | Navigation | Logo and Home route to same dashboard; sidebar state persists; back/forward predictable. |
-| AC-15 | Upload Notes | Clicking Upload Notes opens Coming Soon modal; no upload attempted. |
+| AC-15 | Scan notes | A photo becomes editable text; nothing is saved until Add to note; the photo is not stored. |
 | AC-16 | Dark theme | All MVP screens dark; no light-mode toggle. |
 | AC-17 | Observability | Health/readiness respond; Prometheus scrapes metrics; Grafana renders panels. |
 | AC-18 | CI/CD | PR runs checks/tests; push builds, scans, and publishes commit-SHA images to GHCR. |

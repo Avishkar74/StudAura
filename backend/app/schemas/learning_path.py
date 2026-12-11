@@ -74,6 +74,8 @@ class LearningPathRead(BaseModel):
     last_activity_at: datetime | None
     # Topic roadmap written by the learning agent, if the path came from a goal.
     roadmap: list[RoadmapTopic] | None = None
+    # Thumbnails of the first videos (up to four), for a cover mosaic.
+    thumbnails: list[str] = []
 
 
 class PathVideoMeta(BaseModel):

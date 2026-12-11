@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { LogOut } from 'lucide-react'
+import { Download, LogOut, Trash2 } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { updateMe } from '@/api/me'
+import { deleteMe, exportMe, updateMe } from '@/api/me'
+import { Modal } from '@/components/Modal'
 import { Button } from '@/components/Button'
 import { useToast } from '@/components/toast/toastContext'
 import { TextField } from '@/components/TextField'
 import { FormError } from '@/features/auth/AuthCard'
+import { MIN_PASSWORD_LENGTH } from '@/features/auth/SignupPage'
 import { useMe } from '@/features/auth/queries'
 import { useAuth } from '@/features/auth/useAuth'
 import { GoalPanel } from '@/features/goals/GoalPanel'
@@ -68,6 +70,124 @@ function ProfileForm({ initialName }: { initialName: string }) {
 }
 
 /** Profile, account details, the daily goal and sign out (PRD 6.1). */
+function PasswordForm() {
+  const { updatePassword } = useAuth()
+  const toast = useToast()
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`)
+      return
+    }
+    setBusy(true)
+    setError(null)
+    const result = await updatePassword(password)
+    setBusy(false)
+    if (result.error) setError(result.error)
+    else {
+      setPassword('')
+      toast.show('Password changed.', 'success')
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex max-w-sm flex-col gap-3" noValidate>
+      <TextField
+        label="New password"
+        type="password"
+        autoComplete="new-password"
+        hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <FormError message={error} />
+      <Button type="submit" variant="secondary" className="w-fit" disabled={busy || !password}>
+        {busy ? 'Saving…' : 'Change password'}
+      </Button>
+    </form>
+  )
+}
+
+function DataSection() {
+  const { deleteAccount } = useAuth()
+  const [confirming, setConfirming] = useState(false)
+  const [typed, setTyped] = useState('')
+  const download = useMutation({
+    mutationFn: exportMe,
+    onSuccess: (blob) => {
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `studaura-export-${new Date().toISOString().slice(0, 10)}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+    },
+  })
+  const remove = useMutation({
+    mutationFn: async () => {
+      await deleteMe()
+      const result = await deleteAccount()
+      if (result.error) throw new Error(result.error)
+    },
+  })
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" disabled={download.isPending} onClick={() => download.mutate()}>
+          <Download className="mr-2 size-4" aria-hidden />
+          {download.isPending ? 'Preparing…' : 'Download my data'}
+        </Button>
+        <Button variant="secondary" onClick={() => setConfirming(true)}>
+          <Trash2 className="mr-2 size-4" aria-hidden />
+          Delete account
+        </Button>
+      </div>
+      {download.isError && (
+        <p role="alert" className="mt-2 text-sm text-warning">
+          Couldn&apos;t prepare your download. Try again.
+        </p>
+      )}
+      {confirming && (
+        <Modal
+          title="Delete your account?"
+          description="This permanently erases your learning paths, notes, progress, goals, revisions and AI data, and removes your sign-in. It can't be undone."
+          onClose={() => !remove.isPending && setConfirming(false)}
+        >
+          <div className="flex flex-col gap-3">
+            <TextField
+              label='Type "DELETE" to confirm'
+              value={typed}
+              autoComplete="off"
+              onChange={(e) => setTyped(e.target.value)}
+            />
+            {remove.isError && <FormError message={remove.error.message} />}
+            <div className="flex gap-2">
+              <Button
+                disabled={typed !== 'DELETE' || remove.isPending}
+                onClick={() => remove.mutate()}
+              >
+                {remove.isPending ? 'Deleting…' : 'Delete everything'}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={remove.isPending}
+                onClick={() => setConfirming(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}
+
 export function SettingsPage() {
   useDocumentTitle('Settings')
   const me = useMe()
@@ -122,6 +242,19 @@ export function SettingsPage() {
           <LogOut className="mr-2 size-4" aria-hidden />
           Sign out
         </Button>
+      </Section>
+
+      {user?.app_metadata?.provider === 'email' && (
+        <Section title="Password" hint="Signed in with Google? Your password is managed by Google.">
+          <PasswordForm />
+        </Section>
+      )}
+
+      <Section
+        title="Your data"
+        hint="Take a copy of everything you've stored, or delete your account and all of its data."
+      >
+        <DataSection />
       </Section>
     </div>
   )

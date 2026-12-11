@@ -14,12 +14,12 @@ import { pickContinueTarget } from './continue'
 import { DeletePathDialog } from './DeletePathDialog'
 import { PathFormModal } from './PathFormModal'
 
-function VideoRow({ pathId, item }: { pathId: string; item: PathVideo }) {
+function VideoRow({ pathId, item, n }: { pathId: string; item: PathVideo; n: number }) {
   const { video } = item
   const unavailable = video.availability_state === 'embed_disabled'
   return (
-    <li className="flex items-center gap-3 p-3">
-      <span className="w-6 shrink-0 text-center text-sm text-text-muted">{item.position}</span>
+    <li className="relative flex items-center gap-3 p-3 transition-colors focus-within:bg-surface-2 hover:bg-surface-2">
+      <span className="w-6 shrink-0 text-center text-sm text-text-muted">{n}</span>
       <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-surface-2 sm:w-36">
         {video.thumbnail_url && (
           <img src={video.thumbnail_url} alt="" loading="lazy" className="size-full object-cover" />
@@ -33,7 +33,7 @@ function VideoRow({ pathId, item }: { pathId: string; item: PathVideo }) {
       <div className="min-w-0 flex-1">
         <Link
           to={`/learn/${pathId}/${video.id}`}
-          className="line-clamp-2 font-medium hover:underline"
+          className="line-clamp-2 font-medium outline-none after:absolute after:inset-0"
         >
           {video.title}
         </Link>
@@ -52,13 +52,12 @@ function VideoRow({ pathId, item }: { pathId: string; item: PathVideo }) {
           />
         )}
       </div>
-      <Link
-        to={`/learn/${pathId}/${video.id}`}
-        aria-label={`Open ${video.title}`}
-        className="hidden shrink-0 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm font-medium hover:bg-surface-3 sm:inline-flex"
+      <span
+        aria-hidden
+        className="hidden shrink-0 rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm font-medium sm:inline-flex"
       >
         Open
-      </Link>
+      </span>
     </li>
   )
 }
@@ -230,8 +229,8 @@ export function PathPage() {
       )}
       {items.length > 0 && (
         <ol aria-label="Videos" className="list-divided">
-          {items.map((item) => (
-            <VideoRow key={item.video.id} pathId={pathId} item={item} />
+          {items.map((item, i) => (
+            <VideoRow key={item.video.id} pathId={pathId} item={item} n={i + 1} />
           ))}
         </ol>
       )}

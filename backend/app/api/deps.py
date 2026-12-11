@@ -119,6 +119,7 @@ def _ai_provider() -> OpenAICompatibleProvider:
         embed_model=settings.AI_EMBED_MODEL,
         timeout=settings.AI_TIMEOUT_SECONDS,
         embed_dim=settings.AI_EMBED_DIM,
+        vision_model=settings.AI_VISION_MODEL,
     )
 
 

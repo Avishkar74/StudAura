@@ -5,7 +5,7 @@ import { TextField } from '@/components/TextField'
 import { AuthCard, FormError, GoogleSignIn } from './AuthCard'
 import { useAuth } from './useAuth'
 
-const MIN_PASSWORD_LENGTH = 8
+export const MIN_PASSWORD_LENGTH = 8
 
 export function SignupPage() {
   const { signUp } = useAuth()

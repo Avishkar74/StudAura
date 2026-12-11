@@ -49,6 +49,10 @@ class LLMClient(Protocol):
         """Chat completion constrained to `schema` (structured output), validated."""
         ...
 
+    async def read_image(self, image: bytes, mime: str, instruction: str) -> str:
+        """Ask a vision model about one image; returns its text answer."""
+        ...
+
 
 class Embedder(Protocol):
     model: str

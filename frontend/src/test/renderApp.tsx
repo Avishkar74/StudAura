@@ -108,6 +108,7 @@ export function mockApi(routes: Record<string, Handler>) {
       status,
       statusText: '',
       json: async () => reply.body ?? {},
+      blob: async () => new Blob([JSON.stringify(reply.body ?? {})]),
       // Streamed endpoints (server-sent events) read the body as text.
       text: async () =>
         typeof reply.body === 'string' ? reply.body : JSON.stringify(reply.body ?? {}),

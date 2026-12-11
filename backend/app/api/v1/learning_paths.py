@@ -44,6 +44,7 @@ def _read(item: PathWithStats) -> LearningPathRead:
         completion_pct=item.completion_pct,
         last_activity_at=item.last_activity_at,
         roadmap=p.roadmap,
+        thumbnails=list(item.thumbnails),
     )
 
 

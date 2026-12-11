@@ -146,5 +146,6 @@ def fake_ai(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeAIProvider]:
     fake = _fake_ai_provider()
     fake.payload, fake.fail, fake.parse_calls = None, False, []
     fake.script, fake.tool_requests = [], []
+    fake.image_text, fake.images = "Fake text read from the photo.", []
     yield fake
     fake.payload, fake.fail, fake.script = None, False, []

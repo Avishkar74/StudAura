@@ -118,3 +118,31 @@ describe('settings', () => {
     await waitFor(() => expect(authMock.auth.signOut).toHaveBeenCalled())
   })
 })
+
+describe('your data', () => {
+  it('downloads an export', async () => {
+    const { calls } = setup({ 'GET /api/v1/me/export': { body: { profile: {} } } })
+    const user = userEvent.setup()
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    renderApp({ route: '/settings' })
+    await user.click(await screen.findByRole('button', { name: 'Download my data' }))
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled())
+    expect(calls.some((c) => c.url.endsWith('/me/export'))).toBe(true)
+  })
+
+  it('deletes the account only after typing DELETE', async () => {
+    const { calls } = setup({ 'DELETE /api/v1/me': { status: 204 } })
+    const user = userEvent.setup()
+    renderApp({ route: '/settings' })
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    const go = dialog.getByRole('button', { name: 'Delete everything' })
+    expect(go).toBeDisabled()
+    await user.type(dialog.getByLabelText('Type "DELETE" to confirm'), 'DELETE')
+    await user.click(go)
+    await waitFor(() => expect(authMock.rpc).toHaveBeenCalledWith('delete_my_account'))
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/api/v1/me'))).toBe(true)
+    await waitFor(() => expect(authMock.auth.signOut).toHaveBeenCalled())
+  })
+})

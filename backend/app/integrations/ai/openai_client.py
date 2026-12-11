@@ -1,5 +1,6 @@
 """One adapter for every OpenAI-compatible endpoint (OpenAI, Gemini, Ollama) via the openai SDK."""
 
+import base64
 import math
 from collections.abc import AsyncIterator
 from typing import Any, cast
@@ -20,9 +21,11 @@ class OpenAICompatibleProvider:
         embed_model: str,
         timeout: float,
         embed_dim: int = EMBED_DIM,
+        vision_model: str = "",
     ) -> None:
         self._client = AsyncOpenAI(base_url=base_url, api_key=api_key, timeout=timeout)
         self._chat_model = chat_model
+        self._vision_model = vision_model or chat_model
         self.model = embed_model
         self._dim = embed_dim
 
@@ -41,6 +44,22 @@ class OpenAICompatibleProvider:
         if parsed is None:
             raise AIError("the model did not return the requested structure")
         return parsed
+
+    async def read_image(self, image: bytes, mime: str, instruction: str) -> str:
+        url = f"data:{mime};base64,{base64.b64encode(image).decode()}"
+        content = [
+            {"type": "text", "text": instruction},
+            {"type": "image_url", "image_url": {"url": url}},
+        ]
+        try:
+            completion = await self._client.chat.completions.create(
+                model=self._vision_model,
+                messages=cast(Any, [{"role": "user", "content": content}]),
+                temperature=0,
+            )
+        except APIError as exc:
+            raise AIError(f"vision call failed ({type(exc).__name__})") from None
+        return completion.choices[0].message.content or ""
 
     async def chat_tools(
         self, messages: list[Message], tools: list[dict[str, Any]]

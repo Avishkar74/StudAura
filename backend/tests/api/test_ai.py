@@ -48,8 +48,12 @@ async def test_requires_authentication(
 
 
 async def test_switched_off_on_the_server(
-    auth_client: httpx.AsyncClient, session: AsyncSession, alice: Actor
+    auth_client: httpx.AsyncClient,
+    session: AsyncSession,
+    alice: Actor,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(settings, "AI_ENABLED", False)  # a local .env may switch it on
     await opt_in(auth_client, alice, session)
     resp = await ask(auth_client, alice, "what is a mutex")
     assert resp.status_code == 503

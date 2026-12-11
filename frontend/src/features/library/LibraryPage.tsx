@@ -169,6 +169,12 @@ export function LibraryPage() {
                 Save videos you want to return to. They&apos;ll appear here. Use the Save button on
                 a video&apos;s page.
               </p>
+              <Link
+                to="/learning-paths"
+                className="mt-2 rounded-lg border border-border bg-surface-2 px-4 py-2 text-sm font-medium hover:bg-surface-3"
+              >
+                Browse your paths
+              </Link>
             </>
           ) : (
             <h2 className="text-xl font-semibold">

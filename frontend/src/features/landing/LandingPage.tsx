@@ -89,6 +89,25 @@ const STEPS = [
   { title: 'Revise', body: 'Flag the hard parts and come back to them on a schedule.' },
 ]
 
+const COACH = [
+  {
+    title: 'A path for any goal',
+    body: 'Say "I want to learn system design for interviews" and get an ordered roadmap: why each topic matters, how long it takes, what done looks like, and a video for each.',
+  },
+  {
+    title: 'Quizzes from your own notes',
+    body: 'Questions are written from what you noted, each one cites the note it came from, and the topics you miss are remembered for next time.',
+  },
+  {
+    title: 'Revision planned for you',
+    body: 'Spaced repetition (1, 3, 7, 21 days) from what you watched and how your quizzes went fills today’s revision queue. One tap undoes it.',
+  },
+  {
+    title: 'Scan handwritten notes',
+    body: 'Snap a page of your notebook with your phone. The text lands in your note for that video, ready to search and quiz on.',
+  },
+]
+
 const TRUST = [
   {
     title: 'Private by design',
@@ -124,6 +143,14 @@ const FAQ = [
   {
     q: 'Can I import a whole playlist?',
     a: 'Yes. Paste a playlist link and StudAura imports it in pages, reports any unavailable videos one by one, and adds the rest to your path.',
+  },
+  {
+    q: 'Is the AI coach required? What does it see?',
+    a: 'It is optional and off until you turn it on. It works from your own notes and progress, nothing is shared with other users, and turning it off erases what it stored.',
+  },
+  {
+    q: 'Does it work on my phone?',
+    a: 'Yes. StudAura is built for phones too, and you can add it to your home screen from the browser menu so it opens like an app.',
   },
   {
     q: 'What happens if saving a note fails?',
@@ -210,6 +237,9 @@ export function LandingPage() {
             <a href="#how" className="text-text-secondary hover:text-text-primary">
               How it works
             </a>
+            <a href="#coach" className="text-text-secondary hover:text-text-primary">
+              AI Coach
+            </a>
             <a href="#trust" className="text-text-secondary hover:text-text-primary">
               Trust
             </a>
@@ -246,8 +276,9 @@ export function LandingPage() {
               Turn YouTube into learning you actually <em>finish</em>
             </h1>
             <p className="mt-6 max-w-2xl text-lg text-text-secondary">
-              Organise videos and playlists into learning paths, take notes beside the player, track
-              real progress, and revise what did not stick. Watch. Capture. Track. Revise.
+              Organise videos and playlists into learning paths, take notes beside the player (or
+              scan your notebook), track real progress, and let an AI coach quiz you on what you
+              wrote and plan your revision.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link to="/signup" className={linkPrimary}>
@@ -305,7 +336,28 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="trust" className="scroll-mt-20 border-t border-border bg-surface-1/40">
+        <section id="coach" className="scroll-mt-20 border-t border-border bg-surface-1/40">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <p className="text-sm font-semibold text-accent">New</p>
+            <h2 className="mt-1 text-3xl font-semibold tracking-tight">
+              An AI coach that knows what <em>you</em> studied
+            </h2>
+            <p className="mt-3 max-w-2xl text-text-secondary">
+              Not a generic chatbot. It reads your paths, notes and progress, and every change it
+              wants to make waits for your OK or can be undone.
+            </p>
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2">
+              {COACH.map((c) => (
+                <li key={c.title} className="card p-5">
+                  <h3 className="text-lg font-semibold">{c.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-text-secondary">{c.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="trust" className="scroll-mt-20 border-t border-border">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <h2 className="text-3xl font-semibold tracking-tight">Built to be trusted</h2>
             <p className="mt-3 max-w-2xl text-text-secondary">
@@ -325,7 +377,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="faq" className="scroll-mt-20 border-t border-border">
+        <section id="faq" className="scroll-mt-20 border-t border-border bg-surface-1/40">
           <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
             <h2 className="text-3xl font-semibold tracking-tight">Questions</h2>
             <div className="mt-8 divide-y divide-border rounded-2xl border border-border bg-surface-1">
@@ -347,7 +399,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="border-t border-border bg-surface-1/40">
+        <section className="border-t border-border">
           <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
             <h2 className="text-3xl font-semibold tracking-tight">
               Start your first learning path today
