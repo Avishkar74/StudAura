@@ -17,6 +17,8 @@ test.describe('signed out', () => {
     const submit = page.getByRole('button', { name: 'Sign in' })
     await expect(submit).toBeEnabled()
     await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'Forgot password?' })).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(submit).toBeFocused()
   })
 
