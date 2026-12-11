@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/Button'
 import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -25,6 +26,17 @@ export function AuthCard({
         <div className="mt-6">{children}</div>
       </div>
       <p className="text-sm text-text-secondary">{footer}</p>
+      <p className="max-w-sm text-center text-xs text-text-muted">
+        By continuing you agree to the{' '}
+        <Link to="/terms" className="underline hover:text-text-primary">
+          Terms of Service
+        </Link>{' '}
+        and{' '}
+        <Link to="/privacy" className="underline hover:text-text-primary">
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </main>
   )
 }

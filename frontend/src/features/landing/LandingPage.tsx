@@ -432,6 +432,12 @@ export function LandingPage() {
             <Link to="/signup" className="hover:text-text-primary">
               Create account
             </Link>
+            <Link to="/privacy" className="hover:text-text-primary">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-text-primary">
+              Terms
+            </Link>
             <a href={REPO_URL} className="hover:text-text-primary" rel="noreferrer">
               Source code
             </a>
