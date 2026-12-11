@@ -9,6 +9,7 @@ import { SignupPage } from '@/features/auth/SignupPage'
 import { HomePage } from '@/features/dashboard/HomePage'
 import { GoalsPage } from '@/features/goals/GoalsPage'
 import { RootGate } from '@/features/landing/RootGate'
+import { PrivacyPage, TermsPage } from '@/features/legal/LegalPages'
 import { LibraryPage } from '@/features/library/LibraryPage'
 import { NotesPage } from '@/features/notes/NotesPage'
 import { AllPathsPage } from '@/features/learning-paths/AllPathsPage'
@@ -43,6 +44,8 @@ export function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
 
         {/* "/" is the landing page for visitors and the dashboard for signed-in users. */}
         <Route path="/" element={<RootGate />}>
