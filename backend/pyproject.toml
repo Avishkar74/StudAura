@@ -23,7 +23,7 @@ dependencies = [
     "prometheus-client>=0.21,<1",
     "tzdata>=2024.1",
     "prometheus-fastapi-instrumentator>=8.1,<9",
-    "openai>=2,<3",
+    "openai>=2,<4",
     "pgvector>=0.4,<1",
 ]
 
